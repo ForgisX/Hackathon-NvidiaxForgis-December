@@ -1,0 +1,11 @@
+# Move to a joint position (linear in joint space).
+# target joint positions (rad), in the capabilities' joint_names order
+float64[] joints
+float64 speed           # rad/s of the leading joint; 0 = the robot's default (robot.yaml for a UR)
+float64 acceleration    # rad/s^2; 0 = the robot's default
+---
+bool success
+string message
+---
+float64[] joints        # current joint positions (rad), in the capabilities' joint_names order
+float64 remaining       # largest joint distance to the target (rad)

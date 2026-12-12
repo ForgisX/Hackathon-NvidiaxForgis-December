@@ -1,0 +1,3 @@
+input_bit_register_127
+tool_digital_output_mask
+tool_digital_output

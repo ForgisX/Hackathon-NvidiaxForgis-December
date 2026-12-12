@@ -1,0 +1,39 @@
+# A UFactory 850 (C-04 to C-06: the one we test with), driven through xarm-python-sdk by robot_sdk's ufactory
+# backend (docs/robot/ufactory-850.md). An 850 cell needs only this file: the arm plans its own motions, no MoveIt,
+# no UR calibration. What each key does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+jetson:                       # on the cell's own subnet, 192.168.14.x (the user, 2026-12-09)
+  address: 192.168.14.30      # its wired address (prepare_jetson.py sets it); on the Wi-Fi: 192.168.252.39
+  user: corentinplumet        # the user created at its first boot
+robot:
+  type: uf850                 # the UFactory 850
+  ip: 192.168.14.10           # the control box (UFactory Studio, Settings; was 192.168.1.201, moved 2026-12-09)
+gripper:
+  model: rg2ft                # an OnRobot RG2-FT (the user, 2026-12-09): its own node (gripper_system rg2ft_node), as
+                              # UFactory_850_2's
+  host: 192.168.14.20         # its OnRobot Compute Box, moved 2026-12-09: static on its web page's Network
+                              # Configuration, then DIP switch 3 OFF (else 192.168.1.1) and 4 ON (no DHCP server)
+cameras:                      # the cell's cameras (cells/README.md)
+  cam1:                       # the wrist camera, a Xitech USB Camera (0abd:8050, USB 2), in the Jetson, UVC (the user,
+    driver: uvc               # 2026-12-11: both cameras USB; Fairino_FR3_1's cam2 before): uvc_settings' defaults,
+    id: "20250606105"         # 1280 x 720 in MJPG; its USB serial, in /dev/v4l/by-id/
+    settings:
+      AcquisitionFrameRate: 15.0  # as on Fairino_FR3_1: asked 30, it delivered 15.7 (2026-12-10)
+    dataset:
+      fps: 15                 # its recording rate (default 30, more than it gives: record_start would refuse it)
+  cam2:                       # a Basler ace USB3 (acA1920, 1920 x 1200), in the Jetson's USB (2026-12-11): ur5e-demo's
+    driver: pylon             # cam3 before (its fx 1362); pylon_settings' defaults (camera_system config/cameras.yaml),
+    id: "25508764"            # made for these USB aces
+depth_camera: false           # FILL IN: true if a RealSense D455 is in the cell
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.14.30           # the Jetson's wired address (jetson.address): the cell's network (192.168.14.x)
+    - 192.168.252.39          # its Wi-Fi address (wlP1p1s0) on the event's Wi-Fi (given by DHCP, 2026-12-09)
+  port: 5560

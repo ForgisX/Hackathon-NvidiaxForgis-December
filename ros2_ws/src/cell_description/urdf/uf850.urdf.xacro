@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!--
+  The UFactory 850's model, for robot_state_publisher on an 850 cell (cell_bringup cell.launch.py): /robot_description,
+  /tf from the robot node's /robot/joint_states, /tf_static. UFactory's own model (xarm_ros2 xarm_description, BSD-3,
+  commit 34f6b76: uf850.urdf.xacro and config/kinematics/default/uf850_default_kinematics.yaml), with:
+  - the joints named as the robot node names them (J1..J6, robot_sdk ufactory), UFactory's joint1..joint6;
+  - the frames every cell has: world (the root), base (the robot's base, where the SDK's TCP poses are given: a
+    calibrated camera's parent), tool0 (the flange, UFactory's link6 / link_eef) and tcp;
+  - the meshes' STL files only (meshes/uf850, its LICENSE), no inertias (nothing here simulates).
+  The kinematics are UFactory's nominal ones, not this robot's own: the tool lands 1 to 4 mm and 0.2 to 0.4 deg from
+  the SDK's (test/test_model.py; UFactory_850_2). The tcp is the cell's tool.yaml (cell:=<its folder>; the flange without a cell), and the robot node
+  sends the same TCP to the controller's TCP offset.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cell">
+
+  <xacro:property name="meshes" value="package://cell_description/meshes/uf850"/>
+  <material name="uf850_white">
+    <color rgba="0.95 0.95 0.95 1.0"/>
+  </material>
+
+  <xacro:macro name="uf850_link" params="name mesh">
+    <link name="${name}">
+      <visual>
+        <geometry><mesh filename="${meshes}/visual/${mesh}.stl"/></geometry>
+        <material name="uf850_white"/>
+      </visual>
+      <collision>
+        <geometry><mesh filename="${meshes}/collision/${mesh}.stl"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <!-- joint: name, parent, child, UFactory's origin (x y z, roll pitch yaw), its range (rad) and torque (N m) -->
+  <xacro:macro name="uf850_joint" params="name parent child xyz rpy lower upper effort">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${lower}" upper="${upper}" effort="${effort}" velocity="3.14"/>
+    </joint>
+  </xacro:macro>
+
+  <link name="world"/>
+  <joint name="world_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:uf850_link name="base" mesh="link_base"/>
+  <xacro:uf850_link name="link1" mesh="link1"/>
+  <xacro:uf850_link name="link2" mesh="link2"/>
+  <xacro:uf850_link name="link3" mesh="link3"/>
+  <xacro:uf850_link name="link4" mesh="link4"/>
+  <xacro:uf850_link name="link5" mesh="link5"/>
+  <xacro:uf850_link name="link6" mesh="link6"/>
+
+  <xacro:uf850_joint name="J1" parent="base" child="link1" xyz="0 0 0.364" rpy="0 0 0"
+                     lower="${-2.0*pi}" upper="${2.0*pi}" effort="382.5"/>
+  <xacro:uf850_joint name="J2" parent="link1" child="link2" xyz="0 0 0" rpy="1.5708 -1.5708 0"
+                     lower="-2.3038346" upper="2.3038346" effort="382.5"/>
+  <xacro:uf850_joint name="J3" parent="link2" child="link3" xyz="0.39 0 0" rpy="-3.1416 0 -1.5708"
+                     lower="-4.2236968" upper="0.061087" effort="243.525"/>
+  <xacro:uf850_joint name="J4" parent="link3" child="link4" xyz="0.15 0.426 0" rpy="-1.5708 0 0"
+                     lower="${-2.0*pi}" upper="${2.0*pi}" effort="117.3"/>
+  <xacro:uf850_joint name="J5" parent="link4" child="link5" xyz="0 0 0" rpy="-1.5708 0 0"
+                     lower="-2.1642" upper="2.1642" effort="38.25"/>
+  <xacro:uf850_joint name="J6" parent="link5" child="link6" xyz="0 -0.09 0" rpy="1.5708 0 0"
+                     lower="${-2.0*pi}" upper="${2.0*pi}" effort="38.25"/>
+
+  <!-- the flange (UFactory's link_eef), and the tool's point (below) -->
+  <link name="tool0"/>
+  <joint name="tool0_joint" type="fixed">
+    <parent link="link6"/>
+    <child link="tool0"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <!-- the tool point: the cell's tool.yaml (tcp: xyz m, rpy rad from the flange), as the URs' tool.xacro reads it;
+       without a cell (cell:=<its folder>, cell_bringup passes it), the flange -->
+  <xacro:arg name="cell" default=""/>
+  <link name="tcp"/>
+  <xacro:if value="${'$(arg cell)' == ''}">
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+  <xacro:unless value="${'$(arg cell)' == ''}">
+    <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+    </joint>
+  </xacro:unless>
+</robot>

@@ -1,0 +1,19 @@
+# FAIRINO's Python SDK (fairino.Robot), vendored: FAIRINO publishes it only as a file in its GitHub repository (not on
+# PyPI, and its own setup.py compiles it with Cython). This makes it a package the repo's pyproject.toml lists, so
+# `uv sync` (a PC) and the Jetson's software stage (uv export) install it with everything else. README.md: where the
+# file comes from and how to change its version.
+[project]
+name = "fairino-sdk"
+version = "2.2.9"  # the SDK release v2.2.9_robot_v3.9.9: for robot software v3.9.9 (Fairino_FR3_1)
+description = "FAIRINO's Python SDK (fairino.Robot), vendored unmodified from FAIR-INNOVATION/fairino-python-sdk"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = []  # Robot.py imports the standard library only
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fairino"]

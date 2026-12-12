@@ -1,0 +1,15 @@
+# What is on the Franka_Panda_1's flange: its tool point (TCP) and its payload, as measured. NOT sent to the robot:
+# a Panda's TCP and load are Desk's end effector settings (the bridge has no command for them): set them in Desk,
+# from these values. The robot node's log says so at every start.
+# MEASURE: the TCP with a ruler from the flange's face (the fingertips' ends, closed); the mass on a scale (or the
+# datasheet's plus the coupling); the centre of mass from the datasheet.
+measured: "2026-12-11: TCP z by ruler, flange face to the fingertips' ends, closed"
+tcp:           # from the flange (tool0): m, and rad (roll, pitch, yaw; 0 0 0: no turn, as the pendant's 0 0 0)
+  # 130 mm by ruler (2026-12-11), but Desk's end effector still says 103.4 mm (the Franka Hand's nominal, read from
+  # the arm's O_T_EE, -45 deg about z). The model's tcp must be the robot's tool pose (the jog node refuses past 10 mm
+  # or 1 deg): Desk's 103.4 mm here FOR NOW, so the cell jogs. TO DO: Desk's TCP set to 130 mm, then 0.130 here.
+  xyz: [0.0, 0.0, 0.1034]
+  rpy: [0.0, 0.0, -0.7853981633974483]
+payload:
+  mass: 0.73     # kg: ESTIMATE, the Franka Hand's datasheet value (Desk's own not read); its longer fingertips not included
+  cog: [-0.01, 0.0, 0.03]   # ESTIMATE: the Franka Hand's nominal (Franka's default end-effector load), m from the flange

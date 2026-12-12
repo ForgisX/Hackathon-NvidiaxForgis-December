@@ -1,0 +1,7 @@
+# A camera's mode: full (the whole sensor at the cell's rate: snapshots, calibration, the live view) or dataset
+# (frames at the dataset's size and rate, also as JPEGs on /cameras/<name>/image). The camera stops and restarts: a
+# second or two.
+string mode                               # full or dataset
+---
+bool success
+string message                            # what the camera now runs, or why it couldn't

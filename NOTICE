@@ -1,0 +1,21 @@
+Copyright (c) 2026 Forgis. All rights reserved.
+
+This repository and its contents are proprietary and confidential.
+Not licensed for use, copying, modification or distribution outside
+Forgis without written permission.
+
+Third-party files
+
+ros2_ws/src/cell_description/meshes/uf850/: the UFactory 850's meshes, from UFACTORY's xarm_ros2
+(xarm_description, commit 34f6b76), Copyright (c) 2018, UFACTORY Inc., under the BSD 3-Clause licence in
+that folder's LICENSE. ros2_ws/src/cell_description/urdf/uf850.urdf.xacro follows its uf850.urdf.xacro and
+default kinematics.
+
+ros2_ws/src/cell_description/meshes/dobot/: the Dobot Nova 5's and CR5A's meshes, from DOBOT's
+DOBOT_6Axis_ROS2_V4 (cra_description, commit 7807ef8), Copyright (c) 2026 Dobot, under the MIT licence in
+that folder's LICENSE. ros2_ws/src/cell_description/urdf/nova5.urdf.xacro and cr5a.urdf.xacro follow its
+nova5_robot.xacro and cr5_robot.xacro.
+
+ros2_ws/src/cell_description/urdf/fairino_fr3.urdf.xacro takes its joints' origins and limits from FAIRINO's
+frcobot_ros2 (fairino_description/urdf/fairino3_v6.urdf); none of its files are copied (that repository
+states no licence).

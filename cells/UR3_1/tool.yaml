@@ -1,0 +1,17 @@
+# What is on the UR3_1's flange (a Damiao gripper, 2026-12-10; the Hand-E's values before: git history): its tool
+# point (TCP) and its payload. tool.xacro reads them for the cell's robot model; the robot node compares them with
+# the pendant's once a second, so set the same there (a CB3, PolyScope 3: Installation > TCP Configuration, the TCP
+# and the payload). The tool's shape (its envelope) stays in tool.xacro.
+# The robot node also sets both on the robot: with robot.backend ur_rtde (every UR cell's) as its control script
+# starts (the first motion or freedrive, again after a protective stop); with passthrough the payload only (UR's
+# driver), the pendant's TCP then compared. Set the pendant's to them too, for its own programs. A 0 kg file is the
+# placeholder: not sent (the pendant's kept) until measured.
+# MEASURE: the TCP with a ruler from the flange's face (the fingertips' ends, closed); the mass on a scale; the centre
+# of mass. Then the same values on the pendant.
+measured: "2026-12-11: TCP z by ruler, flange face to the fingertips' ends, closed"
+tcp:           # from the flange (tool0): m, and rad (roll, pitch, yaw; 0 0 0: no turn, as the pendant's 0 0 0)
+  xyz: [0.0, 0.0, 0.176]
+  rpy: [0.0, 0.0, 0.0]
+payload:
+  mass: 0.6      # kg: ESTIMATE: the Damiao DM-J4310-2EC motor 0.3 kg + frame and fingers; not weighed
+  cog: [0.0, 0.0, 0.070]   # ESTIMATE (2026-12-11): on the flange axis, ~40 % of the TCP's height; no datasheet value

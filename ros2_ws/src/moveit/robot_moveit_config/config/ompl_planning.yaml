@@ -1,0 +1,18 @@
+planning_plugins:
+  - ompl_interface/OMPLPlanner
+# The order of the elements in the adapter corresponds to the order they are processed by the motion planning pipeline.
+request_adapters:
+  - default_planning_request_adapters/ResolveConstraintFrames
+  - default_planning_request_adapters/ValidateWorkspaceBounds
+  - default_planning_request_adapters/CheckStartStateBounds
+  - default_planning_request_adapters/CheckStartStateCollision
+response_adapters:
+  - default_planning_response_adapters/AddTimeOptimalParameterization
+  - default_planning_response_adapters/ValidateSolution
+  - default_planning_response_adapters/DisplayMotionPath
+# the arm group: OMPL checks its path for collisions every longest_valid_segment_fraction of the joint space's extent
+# (default 0.005). MoveIt's final check (ValidateSolution) is finer: OMPL paths that skim an obstacle passed OMPL's
+# check and were then refused ("INVALID_MOTION_PLAN", seen with the demo box: 2 plans out of 3). Finer here: fewer
+# refused plans, a little more planning time
+arm:
+  longest_valid_segment_fraction: 0.001

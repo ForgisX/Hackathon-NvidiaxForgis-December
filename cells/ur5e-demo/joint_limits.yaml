@@ -1,0 +1,66 @@
+# Planning limits for MoveIt (planning only: the robot's own limits are its safety settings on the pendant).
+# They override ur_description's.
+# - velocity / acceleration: used by the time parameterization. The UR5e's maxima (2026-11-07): 180 deg/s per joint
+#   (ur_description ur5e/joint_limits.yaml, UR's user manual). UR publishes no joint acceleration: 180 deg/s^2, more
+#   than UR's movej default (80 deg/s^2). A request's scaling factor (0..1) scales them: the motion profiles' (the
+#   cell's tools, the calibration), or PlanningClient.speeds. The pendant's speed
+#   slider, then its safety limits (Installation -> Safety), apply on top.
+# - position (rad): the cell's joint ranges, measured on the pendant (2026-10-07) by moving the arm through the cell's
+#   workspace. Same reference as ROS: the pendant's joint angles are the controller's, which the robot node publishes
+#   on /robot/joint_states (degrees on the pendant, radians here). Much narrower than the UR's +-360 deg: IK, OMPL
+#   and straight lines stay inside them, so a goal can't come back "one turn further" and the arm stays in the
+#   configurations seen as safe in the cell. Wrist 3: unlimited (continuous joint, always moved the short way).
+#   A start state outside them can't be planned from: move the arm back inside first (pendant).
+
+# TO DEFINE #
+
+default_velocity_scaling_factor: 0.1
+default_acceleration_scaling_factor: 0.1
+
+joint_limits:
+  shoulder_pan_joint:  # pendant: -185 .. 45 deg
+    has_position_limits: true
+    min_position: -3.2289
+    max_position: 0.7854
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  shoulder_lift_joint:  # pendant: -180 .. -45 deg (-45 set on 2026-10-15)
+    has_position_limits: true
+    min_position: -3.1416
+    max_position: -0.7854
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  # pendant: -140 .. 0 deg (this cell's; measure your cell's ranges on the pendant)
+  elbow_joint:
+    has_position_limits: true
+    min_position: -2.4435
+    max_position: 0.0
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  wrist_1_joint:  # pendant: -180 .. 0 deg (widened from -135 on 2026-10-12: calibration poses)
+    has_position_limits: true
+    min_position: -3.1416
+    max_position: 0.0
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  wrist_2_joint:  # pendant: 0 .. 180 deg (widened from 40 .. 130 on 2026-10-12: calibration poses)
+    has_position_limits: true
+    min_position: 0.0
+    max_position: 3.1416
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  wrist_3_joint:
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416

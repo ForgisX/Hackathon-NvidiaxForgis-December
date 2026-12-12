@@ -1,0 +1,137 @@
+# Camera calibration of the UR5e_1 cell (ros2 run cell_calibration calibrate ...): UR3_1's file (the same two Basler
+# models), with this cell's cameras. Lengths in metres.
+# Camera calibration of the cell (ros2 run cell_calibration calibrate ...). Lengths in metres.
+# The cameras, with their serial number: the result files are named after the serial. The Baslers are the camera node's
+# (each in cell.yaml's cameras; it finds their files by serial); depth_cam is Intel's
+# driver's (its pose published by camera_system's depth_camera_pose).
+# mount: where a camera is, chosen when it's calibrated (calibration_node's mount parameter; calibrate
+# --mount) and kept with its calibration: its extrinsics' parent (base: fixed, tcp: tool). A
+# camera never calibrated is fixed unless chosen.
+#   fixed = in the cell, the gripper holds the board (result: base_T_camera, TF base -> <name>_optical_frame);
+#   tool  = on the gripper's camera mount, the board lies on the table (result: tcp_T_camera, TF tcp ->
+#           <name>_optical_frame, moving with the arm).
+# Each camera: its own keys and sessions (<data_dir>/<camera>/<session>), and under fixed: / tool: what it takes on
+# that mount only, over what every camera takes there (mounts: below).
+camera: "cam1"              # the camera calibrated when none is given (calibrate --camera, calibration_node's camera)
+cameras:                    # FILL IN: the same names and serials as cell.yaml's cameras (the result files are named
+                            # after the serial). Where each is, fixed or on the tool, comes from its calibration once
+                            # saved, else fixed (calibrate --mount tool for one on the flange)
+  cam1:                     # the acA1920-40uc (USB in the Jetson; ur5e-demo's cam2 before, 2026-12-09)
+    serial: "25309002"
+    image_size: [1920, 1200]
+    nominal_fx: 1354.2      # measured: its ur5e-demo calibration (cam2 there, fx 1354.2 at 1920 x 1200; 8 mm /
+                            # 5.86 um: 1365.2)
+  cam2:                     # the a2A2840-14gcPRO (GigE, 192.168.0.187): image_size below
+    serial: "40293823"
+    nominal_fx: 2920        # TO CHECK on the lens: 8 mm assumed / the IMX546's 2.74 um pixels (Basler, Edmund
+                            # Optics, 2026-12-11); 12 mm: 4380, 16 mm: 5840
+image_size: [2840, 2840]    # CHECK: the cameras' resolution (camerainfo.py's Width x Height)
+
+# What every camera takes on a mount (a camera's own fixed: / tool: block above replaces these).
+mounts:
+  fixed: {}
+  tool:
+    sampling:               # around the start pose: the board flat on the table, centred in the image, the tool
+                            # pointing down; tilts and roll about the board. The whole image's grid (the common 4 x 4),
+                            # whatever the gripper: a pose whose board it hides is just not used
+      reach: [0.5, 0.5]     # as on the old mount
+      depth_m: 0.05         # +- along the view: 0.27-0.37 m, the distances apart separate the camera's turn from its
+                            # shift (one distance: the hand-eye rotation was known to ~0.7 deg only). With these and
+                            # the cables slack (too tight, they tipped the cameras by up to ~3.6 deg as wrist 3 turned),
+                            # cam1 and cam2 passed: 0.8-1.0 mm, rotation known to ~0.3 deg (2026-10-20)
+      tilt_deg: 35
+      roll_deg: 30
+    # envelope:             # optional: the tool's fingers and
+    #   size: [0.0, 0.0, 0.0]   # the camera holder as a box in the TCP frame (x, y, z m; z: the tool axis), kept in
+    #   centre: [0.0, 0.0, 0.0] # the workspace box and above the board's top. Without it the TCP alone is (the
+    #   clearance_m: 0.01       # fingertips, the lowest point pointing down), and min_tcp_z below
+    min_tcp_z: 0.06         # no pose with the TCP lower than this: the gripper's envelope reaches 3.5-18 mm below it,
+                            # the small board's top 22 mm above the base (the board's board_z)
+    thresholds:             # replace the common thresholds below
+      hand_eye_rotation_deg: 1.2  # the old mount: the camera tipped ~0.1-0.15 deg at each move (repeat test 2026-10-14:
+                                  # the same pose, 4 px apart between visits): val 1.10 deg, position 1.3 mm. To check
+                                  # on the stereo mount
+
+# The ChArUco boards a calibration can use (calibration_node's board parameter, calibrate --board), held by the gripper
+# (fixed camera) or lying on the table (camera on the tool). Each:
+#   label            its name, for people
+#   squares, square, marker, dictionary   the pattern (m), as measured on the print
+#   distance_m       the board's distance from the camera at the start, by mount (fixed, tool), or by camera for one
+#                    that differs (the whole grid is planned at it; the live view's outline, its distance check +-20 %)
+#   plate            held (fixed cameras): a box in the TCP frame (x: the fingers' closing direction, z: the tool
+#                    axis), plus clearance_m on every side: its corners kept in the cell's workspace box (room.py)
+#   board_z          lying (cameras on the tool): the board's top (base z), the tilts turn about where the tool axis
+#                    meets it; the tool's envelope stays above it
+board: small                # the board when none is chosen
+boards:
+  small:
+    label: "ChArUco board 5 × 7, 13.2 mm squares"
+    squares: [5, 7]
+    square: 0.0132          # measured: printed at ~94.5 % ("fit to page"), nominal 14 mm; the robot data agree
+    marker: 0.0099          # nominal 10.5 mm, same scale
+    dictionary: DICT_4X4_50
+    distance_m:
+      fixed: 0.35           # cam3: the board ~0.49 m above the table (cam3 0.84 m up). 0.5 until 2026-11-04: the board
+                            # then had to be held closer to be found (markers ~27 px), and read as too close; the big
+                            # board wobbles in the gripper. (UR3: at 0.6 m, 0.25 m above the table, joints near limits)
+      tool: 0.32            # cam1, cam2: the camera ~0.22 m behind the TCP, the gripper ~3 cm past it: ~0.27 m is the
+                            # closest (2026-10-20: 0.35, the board ~250 px: each image gave its angle to only 1-4 deg)
+      depth_cam: 0.5        # the board ~70 x 100 px at 1280 x 800 (markers ~13 px): closer than that if not found
+    plate:                  # 15 x 10 x 2 cm as measured, gripped at the middle of a long side, 1 cm in
+      size: [0.02, 0.15, 0.10]  # x, y, z (m)
+      centre: [0.0, 0.0, 0.04]  # from 1 cm behind the TCP to 9 cm out
+      clearance_m: 0.03
+    board_z: 0.022          # on its block, 20-23 mm (cam1 and cam2's results, 2026-10-20)
+  big:
+    label: "ChArUco board 5 × 7, 30 mm squares"
+    squares: [5, 7]         # the same pattern, printed 15 x 21 cm (2026-10-30)
+    square: 0.030           # measured
+    marker: 0.022           # measured
+    dictionary: DICT_4X4_50
+    distance_m:
+      fixed: 0.4            # held as comfortably, ~0.36-0.4 m from the camera: ~60 % of the image's height
+      tool: 0.32            # the closest the gripper allows, as with the small board: ~75 % of the image's height
+      depth_cam: 0.5        # its markers twice the small board's there: easier to find
+    plate:                  # 34 x 28 x 1 cm, the pattern printed on it; gripped at the middle of a 34 cm side, 4 cm
+      size: [0.01, 0.34, 0.28]  # in (the user's, 2026-10-31): 24 cm out past the fingers, 17 cm to each side
+      centre: [0.0, 0.0, 0.10]  # from 4 cm behind the TCP to 24 cm out
+      clearance_m: 0.03
+    board_z: 0.010          # flat on the table (its top at 0 + 10 mm), not on the small board's block
+min_corners: 10             # of 24; >= 7 can't be collinear on this grid
+
+sampling:                   # around the start pose (the board centred, facing the camera: the live view's target),
+                            # in the camera's axes (poses.py); a camera's sampling above replaces these values for it
+  grid: [4, 4]              # 16 poses (the user, 2026-12-07: fewer poses, the same reach: the distortion still
+                            # covered), each reached from the start and back by straight lines
+  reach: [0.6, 0.6]         # the board's centre visits +- this share of the half-image (0.6: its edge ~0.7)
+  depth_m: 0.05             # +- along the camera's view (the start's distance: the board's distance_m)
+  tilt_deg: 30              # about the camera's x and y: separates focal length from distance
+  roll_deg: 30              # about the camera's view axis
+  seed: 1
+  tries: 10                 # a pose whose way from the start leaves the workspace box is replaced by another tilt /
+                            # roll / z at the same x/y
+  val_grid: [3, 3]          # the validation session (Foxglove's Plan val): only checks the result, 9 poses are enough
+
+motion:                     # every move a straight line by the robot node (/robot/move_l), each pose reached from the
+                            # start pose and back: no MoveIt
+  speed_m_s: 0.1            # the TCP's speed, every move (someone at the cell, the E-stop at hand)
+  probe_m: 0.03             # plan's probe: the TCP moves this along base x, then y (and back): the camera's axes
+  settle_s: 0.5             # (a camera's settle_s replaces it) after the robot node reports the arm still: vibrations gone, auto-exposure settled
+                            # (was 1.5)
+
+live:                       # calibration_node's live view (Foxglove), to place the board before planning
+  period_s: 0.2             # one full-resolution snapshot per period (~0.1 s of work each: 5 per second)
+  margin_warn_deg: 20       # a joint closer than this to its cell limit is shown red: the poses around need room
+
+
+thresholds:                 # on a held-out session (intrinsic-core's values); a camera's thresholds replace them
+  reprojection_px: 1.0
+  hand_eye_translation_mm: 10.0
+  hand_eye_rotation_deg: 1.0
+
+nominal_fx: 2920            # a camera without its own (each has its own above). plan places the poses with it:
+                            # wrong, the board leaves the image
+# where the sessions go (<camera>/<session>: plan, images, robot poses, result; not in git; $CALIBRATION_SESSIONS
+# replaces it). save writes the result to the cell's calibration folder, ~/cell_data/calibration ($CELL_CALIBRATION:
+# camera_system's calibration.CELL), where the camera nodes read it
+data_dir: ~/cell_data/calibration/sessions

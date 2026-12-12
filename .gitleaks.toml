@@ -1,0 +1,23 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Paths and patterns that are legitimately not secrets"
+
+paths = [
+  '''(.*?)(png|jpg|jpeg|gif|svg|ico|pdf|otf|ttf|woff2?)$''',
+  '''package-lock\.json$''',
+  '''uv\.lock$''',
+  '''\.terraform\.lock\.hcl$''',
+]
+
+regexes = [
+  '''<[A-Z_]+>''',
+  '''\$\{[A-Z_]+\}''',
+  '''(?i)(changeme|placeholder|example|dummy|redacted)''',
+
+  '''password_secret_name\s*=''',
+  '''secret_name\s*=''',
+  '''key_vault_secret_id\s*=''',
+  '''PrivateSettingsRef:''',
+]

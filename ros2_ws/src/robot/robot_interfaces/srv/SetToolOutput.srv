@@ -1,0 +1,7 @@
+# A digital output of the robot's tool connector on or off: the cell's own, for a gripper wired to it (the SCHUNK EGP-C's
+# node, /robot/set_tool_output). Not the teams': the gateway doesn't offer it, they reach the gripper through /gripper/*.
+uint8 index   # 0: the connector's first output (a UR's tool DO0); a UR has 0 and 1
+bool value
+---
+bool success
+string message

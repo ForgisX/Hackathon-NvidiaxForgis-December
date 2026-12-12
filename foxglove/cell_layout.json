@@ -1,0 +1,1181 @@
+{
+  "configById": {
+    "3D!18i6zy7-cell": {
+      "layers": {
+        "845139cb-26bc-40b3-8161-8ab60af4baf5": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "845139cb-26bc-40b3-8161-8ab60af4baf5",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "0f9c11c9-0707-49f9-908d-de578412039d": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Preview (ghost arm)",
+          "instanceId": "0f9c11c9-0707-49f9-908d-de578412039d",
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/preview/ghost_robot_description",
+          "framePrefix": "ghost/",
+          "displayMode": "auto",
+          "fallbackColor": "#33ccff",
+          "showAxis": false,
+          "axisScale": 1,
+          "showOutlines": true,
+          "opacity": 0.35,
+          "order": 2
+        }
+      },
+      "cameraState": {
+        "perspective": true,
+        "distance": 7.547072050703059,
+        "phi": 52.31308803881779,
+        "thetaOffset": 53.8782693697351,
+        "targetOffset": [
+          0.32533860600703574,
+          -0.0190377234851296,
+          8.927260990152492e-17
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "meshUpAxis": "z_up",
+        "transforms": {
+          "visible": false
+        }
+      },
+      "transforms": {
+        "showLabel": false
+      },
+      "topics": {
+        "/robot_description": {
+          "visible": true
+        },
+        "/preview/markers": {
+          "visible": true
+        },
+        "/static_world/markers": {
+          "visible": true,
+          "namespaces": {
+            "static_world/wall_x_plus": {
+              "visible": false
+            },
+            "static_world/wall_x_minus": {
+              "visible": false
+            },
+            "static_world/wall_y_minus": {
+              "visible": false
+            },
+            "static_world/wall_y_plus": {
+              "visible": false
+            }
+          }
+        },
+        "/obstacle_map/markers": {
+          "visible": true
+        },
+        "/cameras/depth_cam/cloud": {
+          "visible": true,
+          "pointSize": 3,
+          "pointShape": "circle",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "colorField": "z",
+          "minValue": 0,
+          "maxValue": 0.5,
+          "decayTime": 0
+        },
+        "/cameras/depth_cam/obstacles/points": {
+          "visible": false,
+          "pointSize": 5,
+          "pointShape": "circle",
+          "colorMode": "flat",
+          "flatColor": "#ff00ffff",
+          "decayTime": 0
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {}
+    },
+    "Image!3mnp456-cell": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/cameras/cam1/video"
+      }
+    },
+    "Image!45j9571-cell": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/cameras/cam2/video"
+      }
+    },
+    "RawMessages!os6rgs-cell": {
+      "defaultExpanded": false,
+      "topicPath": ""
+    },
+    "Image!depth-depthcam": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/cameras/depth_cam/depth/image_rect_raw",
+        "colorMode": "colormap",
+        "colorMap": "turbo",
+        "minValue": 450,
+        "maxValue": 1000
+      }
+    },
+    "Image!color-depthcam": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/cameras/depth_cam/color/image_raw"
+      }
+    },
+    "Tab!main": {
+      "activeTabIdx": 1,
+      "tabs": [
+        {
+          "title": "Cell",
+          "layout": {
+            "first": "3D!18i6zy7-cell",
+            "second": {
+              "first": {
+                "first": "Image!3mnp456-cell",
+                "second": "Image!45j9571-cell",
+                "direction": "column"
+              },
+              "second": "RawMessages!os6rgs-cell",
+              "direction": "column",
+              "splitPercentage": 55.24156791248861
+            },
+            "direction": "row",
+            "splitPercentage": 62.98707974913466
+          }
+        },
+        {
+          "title": "Calibration",
+          "layout": {
+            "first": {
+              "first": "Image!calib-view",
+              "second": "Log!calib-log",
+              "direction": "column",
+              "splitPercentage": 72
+            },
+            "second": {
+              "first": "3D!calib-3d",
+              "second": {
+                "first": {
+                  "first": "RawMessages!calib-state",
+                  "second": "RawMessages!calib-progress",
+                  "direction": "column",
+                  "splitPercentage": 40
+                },
+                "second": {
+                  "first": {
+                    "first": "CallService!calib-select-cam1",
+                    "second": {
+                      "first": "CallService!calib-select-cam2",
+                      "second": {
+                        "first": "CallService!calib-mount-fixed",
+                        "second": "CallService!calib-mount-tool",
+                        "direction": "row",
+                        "splitPercentage": 50.0
+                      },
+                      "direction": "row",
+                      "splitPercentage": 47
+                    },
+                    "direction": "row",
+                    "splitPercentage": 32
+                  },
+                  "second": {
+                    "first": {
+                      "first": "CallService!calib-live",
+                      "second": {
+                        "first": "CallService!calib-freedrive",
+                        "second": "CallService!calib-gripper",
+                        "direction": "row",
+                        "splitPercentage": 50.0
+                      },
+                      "direction": "row",
+                      "splitPercentage": 33.333333333333336
+                    },
+                    "second": {
+                      "first": {
+                        "first": "CallService!calib-plan-main",
+                        "second": {
+                          "first": "CallService!calib-collect-main",
+                          "second": {
+                            "first": "CallService!calib-plan-val",
+                            "second": "CallService!calib-collect-val",
+                            "direction": "row",
+                            "splitPercentage": 50.0
+                          },
+                          "direction": "row",
+                          "splitPercentage": 33.333333333333336
+                        },
+                        "direction": "row",
+                        "splitPercentage": 25.0
+                      },
+                      "second": {
+                        "first": "CallService!calib-solve",
+                        "second": {
+                          "first": "CallService!calib-save",
+                          "second": "CallService!calib-stop",
+                          "direction": "row",
+                          "splitPercentage": 50.0
+                        },
+                        "direction": "row",
+                        "splitPercentage": 33.333333333333336
+                      },
+                      "direction": "column",
+                      "splitPercentage": 50.0
+                    },
+                    "direction": "column",
+                    "splitPercentage": 33.333333333333336
+                  },
+                  "direction": "column",
+                  "splitPercentage": 25.0
+                },
+                "direction": "column",
+                "splitPercentage": 22
+              },
+              "direction": "column",
+              "splitPercentage": 30
+            },
+            "direction": "row",
+            "splitPercentage": 55
+          }
+        },
+        {
+          "title": "Depth camera",
+          "layout": {
+            "first": "Image!depth-depthcam",
+            "second": "Image!color-depthcam",
+            "direction": "row",
+            "splitPercentage": 50
+          }
+        },
+        {
+          "title": "Data",
+          "layout": {
+            "direction": "column",
+            "first": {
+              "direction": "row",
+              "first": "Image!kjpchz-data",
+              "second": {
+                "direction": "row",
+                "first": "Image!3xw0x5g-data",
+                "second": {
+                  "direction": "row",
+                  "first": "Image!mtzn3q-data",
+                  "second": "Image!3qlog2n-data",
+                  "splitPercentage": 50
+                },
+                "splitPercentage": 33.333333333333336
+              },
+              "splitPercentage": 25
+            },
+            "second": {
+              "direction": "column",
+              "first": {
+                "direction": "row",
+                "first": "Tab!215zrhc-data",
+                "second": {
+                  "direction": "column",
+                  "first": "Plot!1vqj1j5-data",
+                  "second": {
+                    "direction": "column",
+                    "first": "Plot!1hrbbf9-data",
+                    "second": "Plot!bri8vs-data",
+                    "splitPercentage": 50
+                  },
+                  "splitPercentage": 25
+                },
+                "splitPercentage": 60
+              },
+              "second": {
+                "direction": "row",
+                "first": "DiagnosticSummary!26q7ej2-data",
+                "second": "RawMessages!qbqfev-data",
+                "splitPercentage": 50
+              },
+              "splitPercentage": 67.39811912225707
+            },
+            "splitPercentage": 27.892561983471076
+          }
+        }
+      ]
+    },
+    "Image!kjpchz-data": {
+      "imageMode": {
+        "imageTopic": "/calibration/image"
+      },
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false
+    },
+    "Image!3xw0x5g-data": {
+      "imageMode": {
+        "imageTopic": "/cameras/cam1/video"
+      },
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false
+    },
+    "Image!mtzn3q-data": {
+      "imageMode": {
+        "imageTopic": "/cameras/cam2/video"
+      },
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false
+    },
+    "Image!3qlog2n-data": {
+      "imageMode": {
+        "imageTopic": "/cameras/cam3/video"
+      },
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false
+    },
+    "Tab!215zrhc-data": {
+      "activeTabIdx": 0,
+      "tabs": [
+        {
+          "title": "Scene",
+          "layout": {
+            "first": "3D!19p8zig-data",
+            "second": "Plot!4dxrsmd-data",
+            "direction": "row"
+          }
+        },
+        {
+          "title": "Transforms",
+          "layout": "TransformTree!1a4o1fh-data"
+        }
+      ]
+    },
+    "Plot!1vqj1j5-data": {
+      "paths": [
+        {
+          "value": "/forward_effort_controller/commands.data",
+          "enabled": true,
+          "color": "#4e98e2",
+          "id": "9554e449-fa20-46a2-ba9e-29e476044813"
+        }
+      ],
+      "showLegend": false,
+      "foxglovePanelTitle": "/forward_effort_controller/commands"
+    },
+    "Plot!1hrbbf9-data": {
+      "paths": [
+        {
+          "value": "/forward_velocity_controller/commands.data",
+          "enabled": true,
+          "color": "#f7df71",
+          "id": "e66f5d7c-2385-4bbe-b3a5-fab8896f5481"
+        }
+      ],
+      "showLegend": false,
+      "foxglovePanelTitle": "/forward_velocity_controller/commands"
+    },
+    "Plot!bri8vs-data": {
+      "paths": [
+        {
+          "value": "/speed_scaling_state_broadcaster/speed_scaling.data",
+          "enabled": true,
+          "color": "#5cd6a9",
+          "id": "5c853000-14b3-4597-8536-52aa5e01dce4"
+        }
+      ],
+      "showLegend": false,
+      "foxglovePanelTitle": "/speed_scaling_state_broadcaster/speed_scaling"
+    },
+    "DiagnosticSummary!26q7ej2-data": {
+      "topicToRender": "/robot/robot_status",
+      "minLevel": 0,
+      "pinnedIds": [],
+      "hardwareIdFilter": "",
+      "sortByLevel": true,
+      "secondsUntilStale": 5
+    },
+    "RawMessages!qbqfev-data": {
+      "topicPath": "/controller_manager/introspection_data/names"
+    },
+    "3D!19p8zig-data": {
+      "topics": {
+        "/display_contacts": {
+          "visible": true
+        },
+        "/obstacle_map/markers": {
+          "visible": true
+        },
+        "/static_world/markers": {
+          "visible": true
+        },
+        "/robot/tcp_pose": {
+          "visible": true
+        },
+        "/tcp_pose_broadcaster/pose": {
+          "visible": true
+        },
+        "/robot_description": {
+          "visible": true
+        }
+      },
+      "layers": {
+        "01735b01-46b8-4f42-a8cb-2590cdfd664d": {
+          "layerId": "foxglove.Grid",
+          "instanceId": "01735b01-46b8-4f42-a8cb-2590cdfd664d"
+        }
+      },
+      "cameraState": {
+        "perspective": true,
+        "distance": 3.68051820470816,
+        "phi": 73.35574200119905,
+        "thetaOffset": -101.58221755763154,
+        "targetOffset": [
+          -0.8436260171710465,
+          -0.07059717294333302,
+          4.2164022089880565e-17
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "meshUpAxis": "z_up",
+        "ignoreColladaUpAxis": false,
+        "enableStats": false
+      },
+      "transforms": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {}
+    },
+    "Plot!4dxrsmd-data": {
+      "paths": [
+        {
+          "value": "/forward_position_controller/commands.data",
+          "enabled": true,
+          "color": "#f5774d",
+          "id": "48fba1c0-f87e-4408-ae69-76af71b48dbb"
+        }
+      ],
+      "showLegend": false,
+      "foxglovePanelTitle": "/forward_position_controller/commands"
+    },
+    "TransformTree!1a4o1fh-data": {},
+    "CallService!calib-mount-fixed": {
+      "serviceName": "/calibration/calibration_node/set_parameters_atomically",
+      "requestPayload": "{\n  \"parameters\": [\n    {\n      \"name\": \"mount\",\n      \"value\": {\n        \"type\": 4,\n        \"string_value\": \"fixed\"\n      }\n    }\n  ]\n}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "Mount fixed",
+      "buttonColor": "#6a1b9a",
+      "buttonTooltip": "Only for a cell set up otherwise: the selected camera fixed in the cell.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-mount-tool": {
+      "serviceName": "/calibration/calibration_node/set_parameters_atomically",
+      "requestPayload": "{\n  \"parameters\": [\n    {\n      \"name\": \"mount\",\n      \"value\": {\n        \"type\": 4,\n        \"string_value\": \"tool\"\n      }\n    }\n  ]\n}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "Mount tool",
+      "buttonColor": "#6a1b9a",
+      "buttonTooltip": "Only for a cell set up otherwise: the selected camera on the gripper.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-plan-main": {
+      "serviceName": "/calibration/plan_main",
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "1. Plan main",
+      "buttonColor": "#c62828",
+      "buttonTooltip": "Start: the live view green (distance, facing, joints), then LIVE OFF. THE ARM MOVES: 4 probe moves of 3 cm (finds the camera's axes), then poses laid out across the image, each reached from the start and back by straight lines, kept where the board (or the tool) stays in the workspace box: the grid is drawn on the image (green kept, red outside the box). Refused while the live view or freedrive is on. E-stop at hand. Don't touch the board between main and val.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-collect-main": {
+      "serviceName": "/calibration/collect_main",
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "2. Collect main",
+      "buttonColor": "#c62828",
+      "buttonTooltip": "THE ARM MOVES: the robot visits the planned poses, one image each. E-stop at hand.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-plan-val": {
+      "serviceName": "/calibration/plan_val",
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "3. Plan val",
+      "buttonColor": "#c62828",
+      "buttonTooltip": "Validation poses (seed + 1), the same start. THE ARM MOVES: 4 probe moves of 3 cm (finds the camera's axes), then poses laid out across the image, each reached from the start and back by straight lines, kept where the board (or the tool) stays in the workspace box: the grid is drawn on the image (green kept, red outside the box). Refused while the live view or freedrive is on. E-stop at hand. Don't touch the board between main and val.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-collect-val": {
+      "serviceName": "/calibration/collect_val",
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "4. Collect val",
+      "buttonColor": "#c62828",
+      "buttonTooltip": "THE ARM MOVES: the robot visits the validation poses. E-stop at hand.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-solve": {
+      "serviceName": "/calibration/solve",
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "5. Solve",
+      "buttonColor": "#1565c0",
+      "buttonTooltip": "Computes on the selected camera's main, checks on its val: the metrics and PASSED / FAILED in the log and the state.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-save": {
+      "serviceName": "/calibration/save",
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "6. Save",
+      "buttonColor": "#2e7d32",
+      "buttonTooltip": "Only after PASSED: writes the selected camera's camera_<serial>_intrinsics / _extrinsics.yaml to ~/cell_data/calibration; restart the cell for its camera node to use them.",
+      "timeoutSeconds": 10
+    },
+    "CallService!calib-stop": {
+      "serviceName": "/calibration/stop",
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonText": "STOP",
+      "buttonColor": "#c62828",
+      "buttonTooltip": "Stops the running step or the live view; a moving arm stops (not a safety stop: the E-stop is).",
+      "timeoutSeconds": 10
+    },
+    "Image!calib-view": {
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/calibration/image"
+      }
+    },
+    "Log!calib-log": {
+      "searchTerms": [
+        "calibration"
+      ],
+      "minLogLevel": 2
+    },
+    "RawMessages!calib-state": {
+      "defaultExpanded": false,
+      "topicPath": "/calibration/state.data"
+    },
+    "RawMessages!calib-progress": {
+      "defaultExpanded": false,
+      "topicPath": "/calibration/progress.data"
+    },
+    "3D!calib-3d": {
+      "layers": {
+        "845139cb-26bc-40b3-8161-8ab60af4baf5": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "845139cb-26bc-40b3-8161-8ab60af4baf5",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "0f9c11c9-0707-49f9-908d-de578412039d": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Preview (ghost arm)",
+          "instanceId": "0f9c11c9-0707-49f9-908d-de578412039d",
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/preview/ghost_robot_description",
+          "framePrefix": "ghost/",
+          "displayMode": "auto",
+          "fallbackColor": "#33ccff",
+          "showAxis": false,
+          "axisScale": 1,
+          "showOutlines": true,
+          "opacity": 0.35,
+          "order": 2
+        }
+      },
+      "cameraState": {
+        "distance": 7.547072050705801,
+        "perspective": true,
+        "phi": 60.0000000000031,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0.45499440899739746,
+          0.09084103459647427,
+          9.115038595110215e-17
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60.00000000000662,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "scene": {
+        "meshUpAxis": "z_up",
+        "transforms": {
+          "visible": false
+        }
+      },
+      "transforms": {
+        "showLabel": false
+      },
+      "topics": {
+        "/robot_description": {
+          "visible": true
+        },
+        "/preview/markers": {
+          "visible": true
+        },
+        "/static_world/markers": {
+          "visible": true,
+          "namespaces": {
+            "static_world/wall_x_plus": {
+              "visible": false
+            },
+            "static_world/wall_x_minus": {
+              "visible": false
+            },
+            "static_world/wall_y_minus": {
+              "visible": false
+            },
+            "static_world/wall_y_plus": {
+              "visible": false
+            }
+          }
+        },
+        "/obstacle_map/markers": {
+          "visible": true
+        },
+        "/cameras/depth_cam/cloud": {
+          "visible": true,
+          "pointSize": 3,
+          "pointShape": "circle",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "colorField": "z",
+          "minValue": 0,
+          "maxValue": 0.5,
+          "decayTime": 0
+        },
+        "/cameras/depth_cam/obstacles/points": {
+          "visible": false,
+          "pointSize": 5,
+          "pointShape": "circle",
+          "colorMode": "flat",
+          "flatColor": "#ff00ffff",
+          "decayTime": 0
+        },
+        "/calibration/board": {
+          "visible": true
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {}
+    },
+    "CallService!calib-select-cam1": {
+      "serviceName": "/calibration/calibration_node/set_parameters_atomically",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonColor": "#6a1b9a",
+      "timeoutSeconds": 10,
+      "requestPayload": "{\n  \"parameters\": [\n    {\n      \"name\": \"camera\",\n      \"value\": {\n        \"type\": 4,\n        \"string_value\": \"cam1\"\n      }\n    },\n    {\n      \"name\": \"mount\",\n      \"value\": {\n        \"type\": 4,\n        \"string_value\": \"tool\"\n      }\n    }\n  ]\n}",
+      "buttonText": "Select cam1 (wrist)",
+      "buttonTooltip": "cam1, the camera on the gripper (mount tool): the board flat on the table, the tool pointing down over it. Every step below acts on the selected camera: the state shows it, the progress its mount, the live view its image. Refused while a step or the live view runs."
+    },
+    "CallService!calib-select-cam2": {
+      "serviceName": "/calibration/calibration_node/set_parameters_atomically",
+      "layout": "vertical",
+      "editingMode": false,
+      "buttonColor": "#6a1b9a",
+      "timeoutSeconds": 10,
+      "requestPayload": "{\n  \"parameters\": [\n    {\n      \"name\": \"camera\",\n      \"value\": {\n        \"type\": 4,\n        \"string_value\": \"cam2\"\n      }\n    },\n    {\n      \"name\": \"mount\",\n      \"value\": {\n        \"type\": 4,\n        \"string_value\": \"fixed\"\n      }\n    }\n  ]\n}",
+      "buttonText": "Select cam2 (fixed)",
+      "buttonTooltip": "cam2, the camera fixed in the cell (mount fixed): the gripper holds the board in front of it. Every step below acts on the selected camera: the state shows it, the progress its mount, the live view its image. Refused while a step or the live view runs."
+    },
+    "CallService!calib-live": {
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "timeoutSeconds": 10,
+      "serviceName": "/calibration/toggle_live",
+      "buttonColor": "#2e7d32",
+      "buttonText": "Live view (on / off)",
+      "buttonTooltip": "Press: on if off, off if on. On: the selected camera live, the arm in freedrive: its view, with the outline the board should have at its distance (orange + what to change; green when distance, facing and joints are right) and the joint margins. Off: the arm holds again. Plan and Collect are refused while it is on. Mount fixed: bring the board in the gripper in front of the camera; mount tool: the board flat on the table, the tool pointing down over it."
+    },
+    "CallService!calib-freedrive": {
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "timeoutSeconds": 10,
+      "serviceName": "/calibration/toggle_freedrive",
+      "buttonColor": "#ef6c00",
+      "buttonText": "Freedrive (on / off)",
+      "buttonTooltip": "Press: the arm guided by hand if it holds, holding if in freedrive (the live view's freedrive too: the live view ends with it). Between steps, to bring the arm near the start or out of the way; refused during a step. Plan and Collect are refused while it is on."
+    },
+    "CallService!calib-gripper": {
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "editingMode": false,
+      "timeoutSeconds": 10,
+      "serviceName": "/calibration/toggle_gripper",
+      "buttonColor": "#00838f",
+      "buttonText": "Gripper (open / close)",
+      "buttonTooltip": "Press: opens if it holds something or is closed, closes if open: the board in or out (hold it first; fingers clear of the jaws). Refused during a step (opening would drop the board) and while the gripper moves."
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": "Tab!main"
+}

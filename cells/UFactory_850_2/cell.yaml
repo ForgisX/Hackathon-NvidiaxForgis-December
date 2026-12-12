@@ -1,0 +1,52 @@
+# The second UFactory 850, driven through xarm-python-sdk by robot_sdk's ufactory backend (docs/robot/ufactory-850.md),
+# like UFactory_850_1. An 850 cell needs only this file: the arm plans its own motions, no MoveIt, no UR calibration.
+# What each key does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+jetson:                       # the Jetson UR5e_1 had (the user, 2026-12-07): it moves between cells, each time with
+  address: 192.168.1.21       # tools/prepare_jetson.py <cell> --reassign. On the 850's network (192.168.1.x, with
+                              # the OnRobot Compute Box at 192.168.1.1), not the UR cells' 192.168.0.x
+  user: corentinplumet        # the user created at its first boot
+robot:
+  type: uf850                 # the UFactory 850
+  ip: 192.168.1.209           # found on the network 2026-12-07 (ports 30000 and 502; UFactory_850_1 is .201)
+gripper:
+  model: rg2ft                # an OnRobot RG2-FT (confirmed by the user, 2026-12-07): its own node (gripper_system
+                              # rg2ft_node), not through the arm
+  host: 192.168.1.1           # its OnRobot Compute Box, found on the network 2026-12-07 (Modbus TCP, port 502)
+cameras:                      # the cell's cameras (cells/README.md)
+  cam1:                       # a Lucid PHX032S-C (the user, 2026-12-07), GigE, through Aravis: aravis_settings'
+    driver: aravis            # defaults (camera_system config/cameras.yaml), then these. At 192.168.1.185, stored on
+    id: "262700035"           # the camera 2026-12-07 (it was 192.168.13.7: FORCEIP, then arv-tool-0.8 network)
+    settings:                 # CHECK: as UR3_1's Lucid (the same model); its link limit for a 1 Gb port (the Jetson's
+      AcquisitionFrameRate: 10              # at 100 Mbit/s on 2026-12-07: the dataset size 13 fps, its full frames
+                                            # don't fit: a gigabit port first)
+      DeviceLinkThroughputLimitMode: "On"
+      DeviceLinkThroughputLimit: 40000000   # bytes/s: its full frames (2048 x 1536, 3 MB) at 10 fps, spread out
+      ExposureAutoLimitAuto: "Off"          # its auto exposure capped (a moving arm blurred at the frame period)
+      ExposureAutoUpperLimit: 48000.0
+    dataset:
+      fps: 10                 # 15 as UR3_1 once on gigabit: the camera's and the Jetson's links are 100 Mbit
+                              # (2026-12-08: the camera capped at 12.5 MB/s), and 15 fps at 1024 x 768 filled them:
+                              # record_start measured 0 fps and refused. 10 fps: 7.9 MB/s, about 63 % of the link
+      settings:               # 1024 x 768, as UR3_1's Lucid (measured clean at 30 fps there)
+        BinningHorizontal: 2
+        BinningVertical: 2
+depth_camera: true            # a RealSense D455, serial 408222301147 (on the Jetson, the user 2026-12-10): the
+                              # one camera_system's config/depth_camera.yaml opens (serial_no) and its
+                              # depth_camera_factory.yaml has. On USB 2 (480 Mb/s, a USB-C cable in the Jetson's
+                              # USB-C port; its rate enough for now, the user 2026-12-10): depth 848 x 480 at 10 Hz
+                              # (depth_camera.yaml). No calibration.yaml: its pose in the cell unknown
+                              # (depth_camera_pose waits). On ROS only (/cameras/depth_cam/...): not in the gateway's
+                              # cameras nor the recordings
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.1.21            # the Jetson's wired address (jetson.address): the 850's network (192.168.1.x)
+    - 192.168.252.28          # its Wi-Fi address on DARE Campus Event (given by DHCP, 2026-12-08)
+  port: 5560

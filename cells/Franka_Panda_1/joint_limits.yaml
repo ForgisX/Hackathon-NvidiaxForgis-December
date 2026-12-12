@@ -1,0 +1,16 @@
+# The Franka_Panda_1 cell's joint ranges (rad), with the robot node's joint names. They narrow the robot's own ranges,
+# never widen them: move_j and servo targets outside are refused, and /robot/capabilities reports them
+# (cells/README.md, "The other files"). Until measured, they are the robot's own (below): the cell behaves as
+# without this file.
+# MEASURE: move the arm through the cell's work area, note each joint's range (with a margin, away from the
+# table, the walls and the camera stands), and set min_position / max_position in rad (the degrees in the
+# comment). Only the positions are read. A joint with has_position_limits: false keeps the robot's own range.
+measured: ""   # MEASURE: when, and by whom ("2026-12-10, <name>"), once the ranges below are this cell's
+joint_limits:
+  panda_joint1: {has_position_limits: true, min_position: -2.8973, max_position: 2.8973}  # -166.0 .. 166.0 deg: the Panda's own
+  panda_joint2: {has_position_limits: true, min_position: -1.7628, max_position: 1.7628}  # -101.0 .. 101.0 deg: the Panda's own
+  panda_joint3: {has_position_limits: true, min_position: -2.8973, max_position: 2.8973}  # -166.0 .. 166.0 deg: the Panda's own
+  panda_joint4: {has_position_limits: true, min_position: -3.0718, max_position: -0.0698}  # -176.0 .. -4.0 deg: the Panda's own
+  panda_joint5: {has_position_limits: true, min_position: -2.8973, max_position: 2.8973}  # -166.0 .. 166.0 deg: the Panda's own
+  panda_joint6: {has_position_limits: true, min_position: -0.0175, max_position: 3.7525}  # -1.0 .. 215.0 deg: the Panda's own
+  panda_joint7: {has_position_limits: true, min_position: -2.8973, max_position: 2.8973}  # -166.0 .. 166.0 deg: the Panda's own

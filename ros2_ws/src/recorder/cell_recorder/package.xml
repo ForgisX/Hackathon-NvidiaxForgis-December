@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>cell_recorder</name>
+  <version>0.2.0</version>
+  <description>The teams' demonstrations (docs/recording.md): episodes recorded on the Jetson (rosbag2,
+    MCAP) and uploaded to a store (a folder now; Google Cloud or Azure once set up).</description>
+  <maintainer email="corentin.plumet@forgis.com">Corentin Plumet</maintainer>
+  <license>Proprietary</license>
+
+  <exec_depend>camera_interfaces</exec_depend>
+  <exec_depend>cell_profile</exec_depend>
+  <exec_depend>gripper_system</exec_depend>  <!-- models.node_name: the gripper node asked for its widths -->
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>  <!-- the gripper node's parameter services -->
+  <exec_depend>recorder_interfaces</exec_depend>
+  <exec_depend>robot_interfaces</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>ros2bag</exec_depend>  <!-- ros2 bag record: the episode's recording -->
+  <exec_depend>rosbag2_storage_mcap</exec_depend>  <!-- its MCAP storage -->
+  <!-- google-cloud-storage (the Google Cloud store, store.py): from uv, pyproject.toml; no rosdep key -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

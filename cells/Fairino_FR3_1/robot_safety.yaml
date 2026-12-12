@@ -1,0 +1,11 @@
+# The Fairino_FR3_1 robot's own safety settings, as set on it (the FR3's web app). They hold whatever the software does; the
+# software's limits (joint_limits.yaml, workspace.yaml) sit inside them. No code reads this file: it records what
+# was set, so the cell's owner can check it and a change during the event is easy to spot. Fill in each value as
+# the FR3's web app shows it (null / "": not set there).
+set_on_robot: ""   # FILL IN: when, and by whom ("2026-12-10, <name>")
+signed_off: ""     # FILL IN: when, and by whom, once the cell's owner checked every value below
+web_app:
+  collision_level: {}           # per joint, as set: how hard a push or a collision must be to stop the arm
+  soft_limits_deg: {}           # per joint, as set: joint name: [min, max]
+  tool_frame: ""                # the active tool frame (the flange until the tool work lands)
+  payload_kg: null              # the load set there: the same as tool.yaml's

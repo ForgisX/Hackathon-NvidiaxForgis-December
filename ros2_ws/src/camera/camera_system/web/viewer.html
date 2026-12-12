@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  Test page: shows every camera from MediaMTX over WebRTC (WHEP) in a <video>.
+  Needs stream.url set in cameras.yaml and MediaMTX running.
+  Serve it over HTTP (MediaMTX refuses pages opened as a file: their origin is "null"):
+    python3 -m http.server 8000 --directory ros2_ws/src/camera_system/web
+  then open http://localhost:8000/viewer.html (or http://<laptop IP>:8000/viewer.html from another computer).
+  The cameras and the stream path come from cameras.yaml, served next to this page (web/cameras.yaml is a link to
+  config/cameras.yaml): camera_names, and the last part of stream.url.
+  Options (URL query):
+    ?host=172.23.34.104        MediaMTX machine (default: the machine serving this page)
+    &cameras=cam1,cam2         streams to show (default: camera_names from cameras.yaml)
+-->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Cell cameras</title>
+  <style>
+    body { margin: 0; background: #111; color: #ddd; font: 14px sans-serif; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 8px; padding: 8px; }
+    .cam { position: relative; }
+    video { width: 100%; background: #000; display: block; }
+    .label { position: absolute; top: 6px; left: 8px; background: #000a; padding: 2px 6px; }
+  </style>
+</head>
+<body>
+  <div class="grid" id="grid"></div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const host = params.get("host") || location.hostname || "localhost";
+
+    // Read camera_names and stream.url from cameras.yaml. Only the uncommented lines count (a line starting
+    // with "#" is ignored); both values are written in JSON form in the file (["cam1", "cam2"], "rtmp://...").
+    async function loadConfig() {
+      const res = await fetch("cameras.yaml");
+      if (!res.ok) throw new Error(`cameras.yaml: HTTP ${res.status}`);
+      const text = await res.text();
+      const value = (key) => {
+        const match = text.match(new RegExp(`^\\s*${key}:\\s*(.+?)\\s*(#.*)?$`, "m"));
+        if (!match) throw new Error(`cameras.yaml: no ${key}`);
+        return JSON.parse(match[1]);
+      };
+      return { names: value("camera_names"), path: value("url").split("/").pop() };   // rtmp://…/cameras -> cameras
+    }
+
+    // One WebRTC connection per camera: send an SDP offer to MediaMTX's WHEP endpoint, apply its answer,
+    // and show the received track in the <video>. Retries every 2 s if the stream is missing or drops.
+    async function play(stream, name, video, label) {
+      const pc = new RTCPeerConnection();
+      const retry = (reason) => {
+        label.textContent = `${name}: ${reason}, retrying`;
+        pc.close();
+        setTimeout(() => play(stream, name, video, label), 2000);
+      };
+      pc.addTransceiver("video", { direction: "recvonly" });
+      pc.ontrack = (event) => { video.srcObject = event.streams[0]; };
+      pc.onconnectionstatechange = () => {
+        label.textContent = `${name}: ${pc.connectionState}`;
+        if (["failed", "disconnected"].includes(pc.connectionState)) retry(pc.connectionState);
+      };
+      try {
+        await pc.setLocalDescription(await pc.createOffer());
+        await new Promise((done) => {                       // wait for local network candidates (max 2 s)
+          if (pc.iceGatheringState === "complete") return done();
+          pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && done();
+          setTimeout(done, 2000);
+        });
+        const res = await fetch(`http://${host}:8889/${stream}/whep`, {     // 8889: MediaMTX's WebRTC port
+          method: "POST", headers: { "Content-Type": "application/sdp" }, body: pc.localDescription.sdp,
+        });
+        if (!res.ok) return retry(`HTTP ${res.status} (stream not published?)`);
+        await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
+      } catch (err) {
+        retry(err.message);
+      }
+    }
+
+    loadConfig().then(({ names, path }) => {
+      const cameras = params.get("cameras")?.split(",") || names;
+      for (const name of cameras) {
+        const cam = document.createElement("div");
+        cam.className = "cam";
+        cam.innerHTML = `<video autoplay muted playsinline></video><span class="label">${name}: connecting</span>`;
+        document.getElementById("grid").append(cam);
+        play(`${path}/${name}`, name, cam.querySelector("video"), cam.querySelector(".label"));
+      }
+    }).catch((err) => { document.getElementById("grid").textContent = `Cannot start: ${err.message}`; });
+  </script>
+</body>
+</html>

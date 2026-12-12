@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>cell_description</name>
+  <version>0.1.0</version>
+  <description>The cell's robot model: a UR + the tool on its flange + tcp (URDF/xacro) and the robot's factory calibration; the other makes' (urdf/&lt;type&gt;.urdf.xacro: the UFactory 850, the FAIRINO FR3, the Dobot Nova 5 and CR5A, the Panda, the KUKA LBR iisy 11 R1300, their makers' models).</description>
+  <maintainer email="corentin.plumet@forgis.com">Corentin Plumet</maintainer>
+  <license>Proprietary</license>
+  <license file="meshes/uf850/LICENSE">BSD-3-Clause</license>  <!-- UFactory's 850 meshes -->
+  <license file="meshes/dobot/LICENSE">MIT</license>  <!-- DOBOT's Nova 5 and CR5A meshes -->
+
+  <exec_depend>cell_profile</exec_depend>  <!-- the cell's profile (CELL) -->
+  <exec_depend>ur_description</exec_depend>
+  <exec_depend>ur_robot_driver</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <!-- the KUKA LBR iisy's model and meshes (urdf/lbr_iisy11_r1300.urdf.xacro includes KUKA's macro): apt's
+       ros-jazzy-kuka-lbr-iisy-support, needed on an iisy cell's computer only -->
+  <exec_depend>kuka_lbr_iisy_support</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

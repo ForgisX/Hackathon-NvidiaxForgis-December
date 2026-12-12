@@ -1,0 +1,9 @@
+# Latest full-resolution raw frame of the requested fixed cameras.
+string[] cameras                          # camera names (e.g. cam1); empty = all cameras
+float64 max_age_s                         # reject frames older than this; 0 = node default (max_age_s parameter)
+---
+bool success                              # false if a camera is unknown, has no frame yet, or its frame is too old
+string message                            # reason when success is false
+string[] cameras                          # camera name of each entry below, same order
+sensor_msgs/Image[] images                # raw bayer_rggb8, header.stamp = time the PC received the frame
+sensor_msgs/CameraInfo[] camera_infos     # intrinsics / distortion (empty for an uncalibrated camera)

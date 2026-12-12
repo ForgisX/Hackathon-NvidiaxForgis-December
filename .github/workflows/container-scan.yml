@@ -1,0 +1,90 @@
+name: Container scan
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      dockerfiles: ${{ steps.scan.outputs.dockerfiles }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        run: |
+          df=$(find . -name 'Dockerfile' -not -path '*/node_modules/*' | sort | jq -R . | jq -sc .)
+          echo "dockerfiles=$df" >> "$GITHUB_OUTPUT"
+          echo "$df"
+
+  scan:
+    needs: detect
+    if: needs.detect.outputs.dockerfiles != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        dockerfile: ${{ fromJson(needs.detect.outputs.dockerfiles) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive image name
+        id: img
+        run: |
+          d=$(dirname "${{ matrix.dockerfile }}")
+          echo "context=$d" >> "$GITHUB_OUTPUT"
+          echo "tag=scan-$(echo "$d" | tr -c 'a-zA-Z0-9' '-' | sed 's/^-*//;s/-*$//'):${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build image (local only, not pushed)
+        run: docker build -f "${{ matrix.dockerfile }}" -t "${{ steps.img.outputs.tag }}" "${{ steps.img.outputs.context }}"
+
+      - name: Scan Dockerfile config
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: ${{ matrix.dockerfile }}
+          exit-code: '1'
+          severity: HIGH,CRITICAL
+
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.img.outputs.tag }}
+          format: sarif
+          output: trivy-image.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+
+      - name: Retain scan results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-sarif-${{ github.job }}-${{ strategy.job-index }}
+          path: trivy-image.sarif
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Generate SBOM
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.img.outputs.tag }}
+          format: cyclonedx
+          output: sbom.cdx.json
+
+      - name: Publish SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ github.sha }}-${{ strategy.job-index }}
+          path: sbom.cdx.json
+          retention-days: 90

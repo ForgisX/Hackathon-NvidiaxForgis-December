@@ -1,0 +1,47 @@
+# The Dobot Nova 5, driven through Dobot's TCP/IP interface by robot_sdk's Dobot backend (docs/robot/dobot.md).
+# A Dobot cell needs only this file: the arm plans its own motions, no MoveIt, no UR calibration. What each key
+# does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+# Its network: 192.168.5.x, the Nova 5's factory subnet (2026-12-09: the robot kept at its factory address; the
+# CR5A, also at 192.168.5.1 from the factory, moved to 192.168.15.x, a subnet of its own).
+jetson:                       # an Orin Nano, JetPack R39.2.1, first boot done (2026-12-09)
+  address: 192.168.5.30       # its wired port (enP8p1s0), set by tools/prepare_jetson.py Dobot_Nova5_1 --usb
+  user: corentinplumet        # the user created at its first boot
+robot:
+  type: nova5                 # the Dobot Nova 5
+  ip: 192.168.5.1             # Dobot's factory address, kept: found 2026-12-09 (MAC 00:0e:c6:87:72:01; ports 29999,
+                              # 30004 and 60000 open)
+gripper:
+  model: hand_e               # a Robotiq Hand-E on the arm's tool connector (RS-485, slave 9, 115200 8N1)
+  via: rtu                    # the controller's port 60000 as raw Modbus RTU: tools/dobot/hand_e_probe.py on the
+                              # Jetson, 2026-12-11 (RTU answered; Modbus TCP didn't; the dashboard takes one client)
+cameras:                      # the cell's cameras (cells/README.md), both USB, in the Jetson
+  cam1:                       # a HIKROBOT MV-CE050-30UC (5 MP colour, USB3 Vision, 2026-12-09), through Aravis:
+    driver: aravis            # aravis_settings' defaults (camera_system config/cameras.yaml)
+    id: "00DA1995020"         # its serial, as Aravis gives it (U3V-2BDFA1995020-00DA1995020, 2026-12-09)
+    settings:
+      PixelFormat: BayerGR8   # its only 8-bit Bayer format (2026-12-09: Mono8/10/12, RGB8Packed, BGR8Packed,
+                              # YUV422, BayerGR8/10/12); aravis_settings' BayerRG8 stopped its node
+  cam2:                       # a generic USB webcam (Realtek 0bda:5842, "Generic USB Camera", 2026-12-09), UVC:
+    driver: uvc               # uvc_settings' defaults: 1280 x 720 in MJPG (it offers 5 to 30 fps there, 2026-12-09)
+    id: "200901010001"        # its USB serial, in /dev/v4l/by-id/
+    settings:
+      AcquisitionFrameRate: 15.0  # asked 30, it delivered 15 (2026-12-09, its exposure 16.6 ms; the cause not found:
+                                  # the webcam itself or its node's CPU, 67 % beside cam1's 183 %): its live view
+                                  # judged at what it gives
+    dataset:
+      fps: 10                 # its recording rate (default 30): it gives 15, so record_start refused it at 30
+                              # (check_api 2026-12-09: "cam2: 15 fps, its dataset rate 30"); 10 at the user's choice
+depth_camera: false           # no RealSense in the cell
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.5.30            # the Jetson's wired address (jetson.address)
+    - 192.168.252.31          # its Wi-Fi address on DARE Campus Event (given by DHCP, 2026-12-09)
+  port: 5560

@@ -1,0 +1,42 @@
+# The FAIRINO FR3, driven through FAIRINO's Python SDK by robot_sdk's Fairino backend (docs/robot/fairino-fr3.md).
+# A Fairino cell needs only this file: the arm plans its own motions, no MoveIt, no UR calibration. What each key
+# does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+jetson:                       # an Orin Nano, JetPack R39.2.1, Ubuntu 24.04 (2026-12-10)
+  address: 192.168.57.30      # its wired port (enP8p1s0), set by tools/prepare_jetson.py Fairino_FR3_1; on the
+                              # Wi-Fi: 192.168.252.37
+  user: corentinplumet        # the user created at its first boot
+robot:
+  type: fairino_fr3           # the FAIRINO FR3 (not Franka's Research 3)
+  ip: 192.168.57.2            # found on the network 2026-12-05 (FAIRINO's factory default is 192.168.58.2)
+gripper:                      # a Damiao gripper (cells/README.md, damiao): its cable on the gripper hub's (J13's)
+  model: damiao               # SavvyCAN CAN0, reached through J13's tunnel Fairino_FR3_1 (CAN0's port, 20000)
+  hub: 192.168.57.20          # J13 on this subnet (its second address); prepare_jetson sets up this Jetson's end
+  settings:
+    rate_hz: 100              # every command crosses the network: 100 Hz, as the bench's tunnel test
+cameras:                      # the cell's cameras (cells/README.md)
+  cam1:                       # a Hikrobot MV-CS200-10GC (20 MP colour, GigE Vision, on the cell's switch), through
+    driver: aravis            # Aravis; at 192.168.57.21 (persistent IP; it came at 192.168.145.99)
+    id: "DA2216849"           # its serial
+    settings:
+      PixelFormat: BayerGB8   # its only 8-bit Bayer format (drivers/aravis.py)
+      BinningHorizontal: 2    # 5472 x 3648 at its ~5.9 fps fills GigE (~118 MB/s): binned 2 x 2, 2736 x 1824
+      BinningVertical: 2
+      AcquisitionFrameRate: 5.0  # its readout (~165 ms) caps it at ~5.9 fps, binned or not
+    dataset:
+      fps: 5                  # its recording rate: no more than it gives
+  cam2:                       # a Xitech USB Camera (0abd:8050, USB 2), in the Jetson, UVC
+    driver: uvc               # uvc_settings' defaults: 1280 x 720 in MJPG
+    id: "20250606105"         # its USB serial, in /dev/v4l/by-id/
+    settings:
+      AcquisitionFrameRate: 15.0  # asked 30, it delivered 15.7 (prepare_jetson, 2026-12-10): its live view judged
+                                  # at what it gives
+    dataset:
+      fps: 15                 # its recording rate (default 30, more than it gives: record_start would refuse it)
+depth_camera: false           # no RealSense in the cell
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.57.30           # the Jetson's wired address (jetson.address)
+    - 192.168.252.37          # its Wi-Fi address on DARE Campus Event (given by DHCP, 2026-12-10)
+  port: 5560

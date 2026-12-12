@@ -1,0 +1,64 @@
+# The UR12e cell (2026-12-08): a UR12e (e-Series, URSoftware 5.26.3, SN 20245201757), a Robotiq 2F-140 on the network
+# through a Waveshare RS485 TO POE ETH (B) converter, two GigE Lucid PHX032S-C. Everything on one subnet,
+# 192.168.13.x (the user, 2026-12-08: the cameras and the converter came on it; the robot was 192.168.59.10). What each
+# key does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+jetson:                       # the Jetson that runs this cell (for tools/prepare_jetson.py), connected 2026-12-08
+  address: 192.168.13.30      # its wired address on the cell network, one per Jetson (free on 2026-12-08): set by
+                              # tools/prepare_jetson.py UR12e_1 --usb (over USB-C, 192.168.55.1)
+  user: corentinplumet        # the user created at its first boot (renamed from coretinplumet, a typo, 2026-12-08)
+robot:
+  type: ur12e                 # the UR12e (the UR10e's arm: its factory calibration's 0.181 m shoulder, 0.613 m forearm)
+  ip: 192.168.13.10           # the control box, once moved here on the pendant (Settings > System > Network: static,
+                              # 255.255.255.0); it was 192.168.59.10
+  rtde_frequency_hz: 125      # CHECK: the e-Series allows up to 500 Hz; 125 as every cell
+  backend: ur_rtde            # the robot node drives the arm: the teams' gateway needs it (passthrough: MoveIt, the
+                              # camera calibration)
+  # state_rate_hz: 125       # CHECK: /robot/state's rate (default 125, at most rtde_frequency_hz)
+  # outputs: {valve: 0}       # FILL IN: the digital outputs programs may set (set_output), name: output 0..7
+gripper:
+  model: robotiq_2f140        # a Robotiq 2F-140 (the user, 2026-12-08): Modbus RTU over its RS-485, through the
+                              # converter, not the robot's wrist (no URCap: the robot's port 63352 is closed)
+  host: 192.168.13.20         # the converter (Waveshare RS485 TO POE ETH (B), firmware V1.523): TCP server on port
+                              # 4196 (gripper.yaml), 115200 8N1, protocol None (read on its web page, 2026-12-08)
+cameras:                      # two Lucid PHX032S-C (the user, 2026-12-08), GigE, through Aravis: aravis_settings'
+                              # defaults (camera_system config/cameras.yaml), then these; their addresses stored on
+                              # the cameras (persistent IP, 2026-12-08)
+  cam1:                       # at 192.168.13.9
+    driver: aravis
+    id: "262700015"
+    settings: &lucid          # CHECK: as the Lucid UR3_1 had until 2026-12-10 (the same model)
+      AcquisitionFrameRate: 10              # full size (2048 x 1536, 3 MB) at 10 fps: ~31 MB/s a camera, ~62 for both
+                                            # on the Jetson's 1 Gb port (a 100 Mbit link, as UFactory_850_2's: lower)
+      DeviceLinkThroughputLimitMode: "On"   # Off by default: its full frames came in bursts and some were lost
+      DeviceLinkThroughputLimit: 40000000   # bytes/s: its 31 spread out; both cameras 80 of the port's ~105
+      ExposureAutoLimitAuto: "Off"          # its auto exposure capped (a moving arm blurred at the frame period)
+      ExposureAutoUpperLimit: 48000.0
+    dataset: &lucid_dataset
+      fps: 15                 # the dataset rate, as UR3_1's former Lucid: 1024 x 768, ~12 MB/s a camera
+      settings:               # 1024 x 768, as UR3_1's former Lucid (measured clean at 30 fps there)
+        BinningHorizontal: 2
+        BinningVertical: 2
+  cam2:                       # at 192.168.13.21
+    driver: aravis
+    id: "262602267"
+    settings: *lucid
+    dataset: *lucid_dataset
+camera_settings: {}           # every camera of the cell, before each camera's own (none: each has its own)
+depth_camera: false           # no RealSense D455
+video:
+  encoder: auto               # CHECK: auto picks what the machine has (an Orin Nano: x264 on the CPU)
+  scale: 0.5                  # CHECK: the live view's size, a fraction of the camera's (0.5: 1024 x 768)
+# the workspace box: workspace.yaml (each safety and measured value in its own file: cells/README.md)
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.13.30           # the Jetson's wired address (jetson.address): the cell's network (192.168.13.x)
+    - 192.168.252.33          # its Wi-Fi address (wlP1p1s0) on the event's Wi-Fi (given by DHCP, 2026-12-08)
+  port: 5560

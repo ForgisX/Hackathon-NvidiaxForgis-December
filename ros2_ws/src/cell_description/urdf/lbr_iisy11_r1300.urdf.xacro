@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<!--
+  The KUKA LBR iisy 11 R1300's model, for robot_state_publisher on an iisy cell (cell_bringup cell.launch.py,
+  cell_profile MODELS): /robot_description, /tf from the robot node's /robot/joint_states, /tf_static.
+  - The arm is KUKA's own model, used where it is installed and not copied here: the apt package
+    ros-jazzy-kuka-lbr-iisy-support (kuka_robot_descriptions, Apache-2.0; 2.0.2), its macro
+    urdf/lbr_iisy11_r1300_macro.xacro and its meshes (package://kuka_lbr_iisy_support/meshes/lbr_iisy11_r1300, 13 MB).
+    The computer that runs the cell needs that package (and ros-jazzy-kuka-resources, which it depends on: the
+    colours). No ros2_control part: KUKA's RSI driver has its own model, on its own ROS domain.
+  - Its joints are joint_1 .. joint_6, the robot node's names (robot_sdk iisy JOINT_NAMES), and its kinematics the
+    ones the backend computes the tool's pose from (robot_sdk/iisy/kinematics.py, typed from the same macro:
+    test/test_model.py compares the two flanges).
+  - The frames every cell has: world (the root), base (KUKA's, on base_link: where the robot node gives the tool's
+    pose; a calibrated camera's parent), tool0 (KUKA's: the flange's face, z out of it) and tcp (the cell's tool.yaml
+    TCP; the flange without a cell). KUKA's flange frame (x out of the face) is there too.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="cell">
+
+  <xacro:include filename="$(find kuka_lbr_iisy_support)/urdf/lbr_iisy11_r1300_macro.xacro"/>
+
+  <link name="world"/>
+  <xacro:kuka_lbr_iisy11_r1300_robot prefix="" package_name="kuka_lbr_iisy_support"/>
+  <joint name="world_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- the tool point: the cell's tool.yaml (tcp: xyz m, rpy rad from the flange), as the URs' tool.xacro reads it;
+       without a cell (cell:=<its folder>, cell_bringup passes it), the flange -->
+  <xacro:arg name="cell" default=""/>
+  <link name="tcp"/>
+  <xacro:if value="${'$(arg cell)' == ''}">
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+  <xacro:unless value="${'$(arg cell)' == ''}">
+    <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+    </joint>
+  </xacro:unless>
+</robot>

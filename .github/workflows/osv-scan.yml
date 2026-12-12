@@ -1,0 +1,105 @@
+name: OSV scan
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google/osv-scanner-action/osv-scanner-action@9a498708959aeaef5ef730655706c5a1df1edbc2 # v2.3.8
+        with:
+          scan-args: |-
+            --recursive
+            --config=osv-scanner.toml
+            --allow-no-lockfiles
+            --format=sarif
+            --output-file=osv.sarif
+            ./
+        continue-on-error: true
+
+      - name: Check for results
+        id: sarif
+        if: always()
+        run: |
+          if [ -f osv.sarif ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No SARIF produced — OSV-Scanner found no supported manifests, or errored."
+          fi
+
+      - name: Retain scan results
+        if: always() && steps.sarif.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: osv-sarif
+          path: osv.sarif
+          retention-days: 30
+
+      - name: Fail on high or critical findings
+        run: |
+          if [ ! -f osv.sarif ]; then echo "No SARIF produced"; exit 0; fi
+          high=$(jq '[.runs[].results[]? | select(
+                       (.properties.severity // "") == "HIGH"
+                    or (.properties.severity // "") == "CRITICAL")] | length' osv.sarif)
+          echo "High/critical findings: $high"
+          if [ "$high" -gt 0 ]; then
+            echo "::error::OSV found $high high/critical vulnerabilities"
+            exit 1
+          fi
+
+  licences:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google/osv-scanner-action/osv-scanner-action@9a498708959aeaef5ef730655706c5a1df1edbc2 # v2.3.8
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --recursive
+            --config=osv-scanner.toml
+            --licenses=MIT,MIT-0,Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,0BSD,Unlicense,CC0-1.0,Python-2.0,BlueOak-1.0.0,MPL-2.0,Zlib
+            --allow-no-lockfiles
+            --format=table
+            --output-file=licences.txt
+            ./
+
+      - name: Fail only on licence violations
+        run: |
+          if [ ! -f licences.txt ]; then
+            echo "::error::osv-scanner produced no report — the scan did not complete."
+            exit 1
+          fi
+          if grep -q 'LICENSE VIOLATION' licences.txt; then
+            echo "::error::Licence violations found:"
+            sed -n '/LICENSE VIOLATION/,$p' licences.txt
+            exit 1
+          fi
+          echo "No licence violations."
+
+      - name: Retain licence report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: licence-report
+          path: licences.txt
+          retention-days: 30

@@ -1,0 +1,119 @@
+<?xml version="1.0"?>
+<!--
+  The FAIRINO FR3's model, for robot_state_publisher on an FR3 cell (cell_bringup cell.launch.py, cell_profile
+  MODELS): /robot_description, /tf from the robot node's /robot/joint_states, /tf_static.
+  - The kinematics are FAIRINO's (frcobot_ros2 fairino_description/urdf/fairino3_v6.urdf: its joints j1..j6, the
+    robot node's names too, their origins and limits). Against the robot's own GetForwardKin at five poses
+    (Fairino_FR3_1, 2026-12-05) its orientations are the robot's (0.000 deg) and it stops
+    at the wrist: the flange is 100 mm along wrist3_link's z. That is tool0 here.
+  - The frames every cell has: world (the root), base (FAIRINO's base_link: where the SDK gives the TCP; a calibrated
+    camera's parent), tool0 (the flange) and tcp (the cell's tool.yaml TCP, which the robot node sends to the controller too; the flange
+    without a cell).
+  - The look is simple cylinders along the links, not FAIRINO's meshes: their repository has no licence (its
+    package.xml: "TODO: License declaration"), so they aren't copied here. Ask FAIRINO before adding them.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cell">
+
+  <material name="fr3_white">
+    <color rgba="0.92 0.92 0.92 1.0"/>
+  </material>
+  <material name="fr3_grey">
+    <color rgba="0.35 0.37 0.40 1.0"/>
+  </material>
+
+  <!-- a cylinder (radius r, along its z) placed at xyz, turned rpy; the same shape for collisions -->
+  <xacro:macro name="rod" params="r length xyz rpy:='0 0 0' material:=fr3_white">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry><cylinder radius="${r}" length="${length}"/></geometry>
+      <material name="${material}"/>
+    </visual>
+    <collision>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry><cylinder radius="${r}" length="${length}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="fr3_joint" params="name parent child xyz rpy lower upper effort velocity">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${lower}" upper="${upper}" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <link name="world"/>
+  <joint name="world_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- each link: a hub on its joint's axis (its z), a rod to the next joint -->
+  <link name="base">
+    <xacro:rod r="0.075" length="0.06" xyz="0 0 0.03" material="fr3_grey"/>
+  </link>
+  <link name="shoulder_link">
+    <xacro:rod r="0.055" length="0.14" xyz="0 0 0.07"/>
+  </link>
+  <link name="upperarm_link">
+    <xacro:rod r="0.055" length="0.12" xyz="0 0 0" material="fr3_grey"/>
+    <xacro:rod r="0.045" length="0.28" xyz="-0.14 0 0" rpy="0 ${pi/2} 0"/>
+  </link>
+  <link name="forearm_link">
+    <xacro:rod r="0.05" length="0.11" xyz="0 0 0" material="fr3_grey"/>
+    <xacro:rod r="0.04" length="0.24001" xyz="-0.120005 0 0" rpy="0 ${pi/2} 0"/>
+  </link>
+  <link name="wrist1_link">
+    <xacro:rod r="0.04" length="0.102" xyz="0 0 0.051"/>
+  </link>
+  <link name="wrist2_link">
+    <xacro:rod r="0.04" length="0.102" xyz="0 0 0.051"/>
+  </link>
+  <link name="wrist3_link">
+    <xacro:rod r="0.035" length="0.1" xyz="0 0 0.05" material="fr3_grey"/>
+  </link>
+
+  <!-- FAIRINO's joints (fairino3_v6.urdf), as they are -->
+  <xacro:fr3_joint name="j1" parent="base" child="shoulder_link" xyz="0 0 0" rpy="0 0 0"
+                   lower="-3.0543" upper="3.0543" effort="150" velocity="3.15"/>
+  <xacro:fr3_joint name="j2" parent="shoulder_link" child="upperarm_link" xyz="0 0 0.14" rpy="1.5708 0 0"
+                   lower="-4.6251" upper="1.4835" effort="150" velocity="3.15"/>
+  <xacro:fr3_joint name="j3" parent="upperarm_link" child="forearm_link" xyz="-0.28 0 0" rpy="0 0 0"
+                   lower="-2.8274" upper="2.8274" effort="150" velocity="3.15"/>
+  <xacro:fr3_joint name="j4" parent="forearm_link" child="wrist1_link" xyz="-0.24001 0 0" rpy="0 0 0"
+                   lower="-4.6251" upper="1.4835" effort="28" velocity="3.2"/>
+  <xacro:fr3_joint name="j5" parent="wrist1_link" child="wrist2_link" xyz="0 0 0.102" rpy="1.5708 0 0"
+                   lower="-3.0543" upper="3.0543" effort="28" velocity="3.2"/>
+  <xacro:fr3_joint name="j6" parent="wrist2_link" child="wrist3_link" xyz="0 0 0.102" rpy="-1.5708 0 0"
+                   lower="-3.0543" upper="3.0543" effort="28" velocity="3.2"/>
+
+  <!-- the flange: 100 mm past FAIRINO's last link (measured, above), then the tool's point -->
+  <link name="tool0"/>
+  <joint name="tool0_joint" type="fixed">
+    <parent link="wrist3_link"/>
+    <child link="tool0"/>
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+  </joint>
+  <!-- the tool point: the cell's tool.yaml (tcp: xyz m, rpy rad from the flange), as the URs' tool.xacro reads it;
+       without a cell (cell:=<its folder>, cell_bringup passes it), the flange -->
+  <xacro:arg name="cell" default=""/>
+  <link name="tcp"/>
+  <xacro:if value="${'$(arg cell)' == ''}">
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+  <xacro:unless value="${'$(arg cell)' == ''}">
+    <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+    </joint>
+  </xacro:unless>
+</robot>

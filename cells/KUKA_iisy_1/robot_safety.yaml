@@ -1,0 +1,15 @@
+# The KUKA_iisy_1 robot's own safety settings, as set on it (the pendant; its safety configuration is KUKA's, approved:
+# a loaner, not ours to change). They hold whatever the software does; the software's limits (joint_limits.yaml,
+# workspace.yaml, the backend's speed limits) sit inside them. No code reads this file: it records what was set, so
+# the cell's owner can check it and a change during the event is easy to spot. Fill in each value as the pendant
+# shows it (null / "": not set there).
+set_on_robot: ""   # FILL IN: when, and by whom ("2026-12-10, <name>")
+signed_off: ""     # FILL IN: when, and by whom, once the cell's owner checked every value below
+pendant:
+  operating_mode: ""            # the mode the teams run it in (AUT: the arm follows RSI only there)
+  program_override_percent: null  # the override it runs at (about 10 on 2026-12-11)
+  tool: ""                      # the selected tool: 2 (Buse); never 0 (NoTool: docs/robot/kuka-iisy.md)
+  payload_kg: null              # tool 2's load: the same as tool.yaml's
+  cartesian_speed_limit_mm_s: null  # the safety's speed limit (it stopped the arm at ~515 mm/s at the flange,
+                                    # ~252 mm/s at the elbow, 2026-12-11; KUKA asked for the configured values)
+  soft_limits_deg: {}           # per axis, as set: A1: [min, max]

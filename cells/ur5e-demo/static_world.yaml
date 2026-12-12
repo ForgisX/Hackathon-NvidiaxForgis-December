@@ -1,0 +1,32 @@
+# Fixed obstacles of the cell, loaded into MoveIt's planning scene at startup (robot_moveit_config static_world node).
+# Boxes, in metres, in the robot's base frame as on the pendant ("base": x / y / z of the pendant's Base view,
+# z = 0 on the robot's mounting surface). position = the box's centre.
+# The model must CONTAIN the real objects: measure, add a margin, update this file when the cell changes.
+# touches: the robot's links allowed to touch a box (MoveIt's allowed collisions), what stands on it.
+
+# WHOLE STATIC WORLD OBSTACLE TO DEFINE #
+
+frame: base
+boxes:
+  # the surface the robot stands on: a thin box under the base, its top at z = 0 (the table), covering the whole working space between the walls (x -0.80..0.80,
+  # y -0.80..0.30). The base stands on it: its collision mesh reaches down to z = 0, so it may touch it
+  - name: mounting_surface
+    size: [1.6, 1.1, 0.02]
+    position: [0.0, -0.25, -0.010]
+    touches: [base_link_inertia]
+
+  # the working space: x from -0.80 to +0.80 m, y from -0.80 to +0.30 m from the base. Thin walls, their robot side
+  # face on those lines, from the table to 2 m (above anything the arm and a tool reach: the UR5e's 850 mm + ~0.25 m).
+  # Your cell's fixtures, trays, cameras' stands: more boxes here
+  - name: wall_x_plus
+    size: [0.02, 2.0, 2.0]
+    position: [0.81, -0.25, 1.0]
+  - name: wall_x_minus
+    size: [0.02, 2.0, 2.0]
+    position: [-0.81, -0.25, 1.0]
+  - name: wall_y_minus
+    size: [2.0, 0.02, 2.0]
+    position: [0.0, -0.81, 1.0]
+  - name: wall_y_plus
+    size: [2.0, 0.02, 2.0]
+    position: [0.0, 0.51, 1.0]

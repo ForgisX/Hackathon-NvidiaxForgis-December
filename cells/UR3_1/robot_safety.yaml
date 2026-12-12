@@ -1,0 +1,17 @@
+# The UR3_1 robot's own safety settings, as set on it (the pendant). They hold whatever the software does; the
+# software's limits (joint_limits.yaml, workspace.yaml) sit inside them. No code reads this file: it records what
+# was set, so the cell's owner can check it and a change during the event is easy to spot. Fill in each value as
+# the pendant shows it (null / "": not set there).
+set_on_robot: ""   # FILL IN: when, and by whom ("2026-12-10, <name>")
+signed_off: ""     # FILL IN: when, and by whom, once the cell's owner checked every value below
+pendant:                    # Installation > Safety (its password is needed to change them)
+  checksum: ""              # the safety checksum the pendant shows: write it down, compare it before each session
+  robot_limits:             # Safety > General Limits: the stop at a push or a collision is the force (and power) limit
+    force_n: null
+    power_w: null
+    speed_mm_s: null
+    momentum_kg_m_s: null
+  joint_position_deg: {}    # Safety > Joint Limits, if narrowed there: joint name: [min, max]
+  planes: []                # Safety > Planes (or Boundaries): each plane, its position and its mode
+  reduced_mode: ""          # when it applies (a plane, an input) and its limits
+  payload_kg: null          # Installation > TCP Configuration (a CB3's payload is there): the same as tool.yaml's

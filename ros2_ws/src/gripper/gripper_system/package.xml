@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>gripper_system</name>
+  <version>0.1.0</version>
+  <description>ROS 2 nodes owning the cell's gripper, Robotiq Hand-E (on a UR or a Dobot) or 2F-85 / 2F-140, OnRobot RG2-FT, SCHUNK Co-act EGP-C, Zimmer GEP2000, the Franka Hand, a Damiao motor's or a ChangingTek CTAG2F90-D: state topic, grip action, open/close/stop services.</description>
+  <maintainer email="matteocozzi2004@gmail.com">Matteo Cozzi</maintainer>
+  <license>Proprietary</license>
+
+  <!-- pymodbus and pyserial (the CTAG2F90-D) come from the uv environment (maxon-cell/pyproject.toml), not rosdep -->
+  <exec_depend>cell_profile</exec_depend>  <!-- the cell's profile (CELL) -->
+  <exec_depend>robot_sdk</exec_depend>  <!-- a Dobot's dashboard client (robot_sdk.dobot.protocol): a Hand-E on its tool -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>gripper_interfaces</exec_depend>
+  <exec_depend>ur_msgs</exec_depend>  <!-- the EGP-C: the UR driver's set_io and io_states -->
+  <exec_depend>robot_interfaces</exec_depend>  <!-- the EGP-C on ur_rtde: the robot node's set_tool_output, state -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

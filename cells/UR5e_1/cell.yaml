@@ -1,0 +1,58 @@
+# The UR5e cell on a Jetson (2026-12-09): the UR5e ur5e-demo was built on, on 192.168.0.x (its address can't be
+# changed: the user, 2026-12-09), with UR3_1's Jetson (UR3_1 isn't running), a USB Basler acA1920-40uc in the Jetson
+# and a GigE Basler a2A2840-14gcPRO on the switch. A SCHUNK EGP-C on the robot's tool connector, driven through the
+# robot node (ur_rtde and the gateway, 2026-12-09); the pendant's tool I/O
+# read then: 24 V, digital outputs, both sourcing (PNP). What each key does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+jetson:                       # FILL IN: the Jetson that runs this cell (for tools/prepare_jetson.py)
+  address: 192.168.0.20       # its wired address on the cell network (UR3_1's Jetson, kept at its address)
+  user: corentinplumet        # the user created at its first boot
+robot:
+  type: ur5e                  # FILL IN: UR's model name, on the robot's label: ur3, ur5, ur10 (CB3), ur3e, ur5e, ...
+  ip: 192.168.0.101           # FILL IN: the control box (e-Series pendant: Settings > System > Network)
+  rtde_frequency_hz: 125      # CHECK: the e-Series allows up to 500 Hz; 125 kept from ur5e-demo
+  backend: ur_rtde            # FILL IN: ur_rtde (the robot node drives the arm: the teams' gateway needs it) or
+                              # passthrough (UR's runtime + MoveIt: the camera calibration); the cell's launch, at boot too
+  # state_rate_hz: 125       # CHECK: /robot/state's rate (default 125, at most rtde_frequency_hz)
+  # outputs: {valve: 0}       # FILL IN: the digital outputs programs may set (set_output), name: output 0..7
+gripper:
+  model: egp_c                # FILL IN: what's on the flange: hand_e (Robotiq), rg2ft (OnRobot), egp_c (SCHUNK), none
+                              # the SCHUNK EGP-C on the tool connector, through the robot node on ur_rtde (2026-12-09)
+cameras:                      # FILL IN: the cameras, name: "serial" (a Basler: the sticker, or pylon's
+                              # listing), or the long form (driver, id, settings, dataset, mode: cells/README.md)
+  cam1:                       # the acA1920-40uc, USB 3 in the Jetson (ur5e-demo's cam2 before; read on the Jetson,
+    id: "25309002"            # 2026-12-09); Basler's defaults
+    dataset: {fps: 15}        # the dataset rate, every camera's (a dataset runs at its slowest camera's rate)
+  cam2:                       # the a2A2840-14gcPRO, GigE, 192.168.0.187 (stored on the camera)
+    id: "40293823"
+    settings:
+      AcquisitionFrameRate: 4.0   # CHECK: UR3_1's a2A2840 settings (the same model): 8 MP on the 1 Gb port
+      GevSCPSPacketSize: 8192     # GigE only: jumbo frames, the Jetson's MTU 9000
+      DeviceLinkThroughputLimitMode: "On"
+      DeviceLinkThroughputLimit: 35000000   # bytes/s: room left on the port for the robot's state and servo
+    dataset:                  # UR3_1's for the same model: a centred 4:3 crop, 79 % of the width, 15 fps
+      fps: 15
+      settings:
+        Width: 2240
+        Height: 1680
+        OffsetX: 308
+        OffsetY: 584
+        DeviceLinkThroughputLimit: 63000000
+camera_settings: {}           # every camera of the cell, before each camera's own (two models: none shared)
+depth_camera: false           # FILL IN: true if a RealSense D455 is in the cell
+video:
+  encoder: auto               # CHECK: auto picks what the machine has (an Orin Nano: x264 on the CPU)
+  scale: 0.5                  # CHECK: the live view's size, a fraction of the camera's
+# the workspace box: workspace.yaml (each safety and measured value in its own file: cells/README.md)
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.0.20            # the Jetson's wired address (jetson.address): the cell's network (192.168.0.x)
+    - 192.168.252.32          # its Wi-Fi address (wlP1p1s0) on the event's Wi-Fi (given by DHCP, 2026-12-09)
+  port: 5560

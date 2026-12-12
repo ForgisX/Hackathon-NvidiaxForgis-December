@@ -1,0 +1,6 @@
+# /recorder/start (docs/recording.md): an episode started, or refused with why.
+string task                   # what the team demonstrates, in their words (the dataset's task)
+---
+bool success
+string message                # the episode's id and what it records, or why it was refused
+string episode                # <cell>-<YYYYmmdd-HHMMSS>; empty when refused

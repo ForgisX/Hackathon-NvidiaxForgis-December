@@ -1,0 +1,22 @@
+parent: base
+xyz:
+- -0.00451574922299333
+- -0.7791488632222914
+- 0.848188995371342
+quaternion_xyzw:
+- 0.9848355119464001
+- -0.013656554549971408
+- 0.0020730786605327924
+- -0.17293991809863646
+sessions:
+- main
+fit:
+  reprojection_px: 0.6603208184242249
+  chain_reprojection_px: 1.2035824060440063
+  hand_eye_translation_mm: 1.2069366786073357
+  hand_eye_rotation_deg: 0.4533216452465052
+validation:
+  reprojection_px: 0.7178716063499451
+  chain_reprojection_px: 1.309969186782837
+  hand_eye_translation_mm: 1.3319561034344214
+  hand_eye_rotation_deg: 0.7685792131594076

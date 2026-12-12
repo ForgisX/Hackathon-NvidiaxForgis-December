@@ -1,0 +1,6 @@
+# A digital output on or off: only those cell.yaml lists under robot.outputs.
+string name
+bool value
+---
+bool success
+string message

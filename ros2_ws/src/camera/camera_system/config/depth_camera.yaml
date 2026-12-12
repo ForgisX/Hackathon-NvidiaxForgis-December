@@ -1,0 +1,43 @@
+# The depth camera: Intel RealSense D455, run by Intel's driver (ros-jazzy-realsense2-camera, realsense2_camera_node)
+# as /cameras/depth_cam (launch/depth_camera.launch.py). Topics: /cameras/depth_cam/depth/image_rect_raw (16-bit, mm),
+# /cameras/depth_cam/color/image_raw, their camera_info. Frames: depth_cam_link -> depth_cam_{depth,color}_optical_frame
+# (published by the driver); its pose in the cell (base -> depth_cam_link) once calibrated.
+# Plug it into a USB 3 port (the driver logs "Device USB type: 3.2"; on 2.1 it falls back to low rates).
+/**/depth_cam:                # the node's name, in any namespace
+  ros__parameters:
+    serial_no: "408222301147"   # quoted: a string (the driver opens this camera only)
+    camera_name: "depth_cam"    # prefix of its frames (depth_cam_link, ...); the driver's default: "camera"
+
+    # IMU off: on this PC the driver can't open it (no RealSense udev rules: "Permission denied") and the camera then
+    # drops off USB every ~3 s while streaming (2026-10-15). A fixed camera doesn't need it
+    enable_gyro: false
+    enable_accel: false
+
+    # depth + colour at half rate: enough for obstacles, and CPU is scarce (a CPU-heavy process once froze the UR
+    # runtime). 30 Hz works too (tested)
+    enable_depth: true
+    depth_module:
+      depth_profile: "848x480x10"   # the D455's best depth resolution, at a rate both links give: on USB 2
+                                    # (UFactory_850_2, 2026-12-10) 848 x 480 runs at 10 or 5 Hz only; 15 on USB 3
+      laser_power: 360.0        # mW, the maximum (default 150): more IR dots on the plain white table
+    enable_color: true          # overridden by depth_camera.launch.py: off unless color:=true (cell.launch.py
+                                # depth_color:=true), only to calibrate it. On the Baslers' USB hub its frames came
+                                # incomplete (~25 a minute) and the depth stopped with it (2026-10-17)
+    rgb_camera:
+      color_profile: "1280x800x15"  # the board's markers big enough to calibrate it (cell_calibration: depth_cam)
+
+    enable_infra1: false
+    enable_infra2: false
+    # depth filters (measured 2026-10-15, camera ~1 m above the table): frame-to-frame jitter 1.7 -> 0.6 mm, pixels
+    # flickering between depth and none 5.8 -> 2.7 %; costs ~20 % of one core. Hole filling stays off: it invents depth
+    spatial_filter:
+      enable: true              # smooths along the image, fills holes of a few pixels
+    temporal_filter:
+      enable: true              # blends each frame with the previous ones
+
+    pointcloud:
+      enable: false             # costly (depth fell from 30 to 15 Hz): MoveIt can use the depth image instead
+    align_depth:
+      enable: false             # depth in the colour camera's pixels: costs CPU, not needed yet
+
+    publish_tf: true            # the camera's own frames (depth / colour optical), static

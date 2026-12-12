@@ -1,0 +1,60 @@
+name: SAST
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly full scan — catches newly published rules against unchanged code.
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan
+        run: |
+          semgrep scan \
+            --config=p/default \
+            --config=p/security-audit \
+            --config=p/secrets \
+            --config=p/owasp-top-ten \
+            --error \
+            --sarif --output=semgrep.sarif \
+            --metrics=off
+        continue-on-error: true
+
+      - name: Summarise findings
+        run: |
+          if [ ! -f semgrep.sarif ]; then
+            echo "::error::Semgrep produced no output — the scan did not complete."
+            exit 1
+          fi
+          total=$(jq '[.runs[].results[]?] | length' semgrep.sarif)
+          high=$(jq '[.runs[].results[]? | select(
+                       (.level // "warning") == "error")] | length' semgrep.sarif)
+          echo "Findings: $total total, $high at error level"
+          if [ "$high" -gt 0 ]; then
+            jq -r '.runs[].results[]? | select((.level // "warning") == "error")
+                   | "  \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) — \(.message.text)"' \
+              semgrep.sarif
+            echo "::error::$high error-level finding(s). Resolve or justify before merging."
+            exit 1
+          fi
+
+      - name: Upload SARIF artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          if-no-files-found: ignore
+          retention-days: 30

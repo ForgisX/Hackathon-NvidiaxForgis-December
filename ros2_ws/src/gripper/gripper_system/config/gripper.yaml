@@ -1,0 +1,327 @@
+# OnRobot RG2-FT behind the OnRobot Compute Box, over Modbus TCP (cell.yaml gripper.model: rg2ft; gripper.host
+# replaces host below).
+/**/rg2ft_node:                 # rg2ft_node in any namespace (plain "rg2ft_node:" doesn't match /gripper/rg2ft_node)
+  ros__parameters:
+    host: 192.168.1.1           # Compute Box IP (its factory default)
+    port: 502                   # Modbus TCP
+    device_id: 65               # RG2-FT Modbus device address
+    timeout_s: 0.25             # per Modbus request
+
+    poll_rate_hz: 20.0          # state + wrench topics, and the grip action's progress checks
+
+    default_force_n: 20.0       # grip force when the goal's max_effort is 0 (range 0..40 N)
+    motion_timeout_s: 5.0       # the grip action stops the gripper and aborts after this
+    settle_s: 0.3               # wait after busy goes false before checking the width (fingers still settling)
+    busy_timeout_s: 0.5         # motion over if the gripper hasn't reported busy this long after the command
+    state_timeout_s: 0.5        # the grip action aborts if the latest state is older than this
+    width_tolerance_m: 0.002    # |width - target| below this = reached_goal (measured: ±0.4 mm jitter, up to 1.3 mm off)
+    open_width_m: 0.100         # /gripper/open (max 0.100)
+    close_width_m: 0.0          # /gripper/close: closes until it holds something (default_force_n)
+
+    left_frame_id: rg2ft_left_fingertip     # frame_id of the wrench topics
+    right_frame_id: rg2ft_right_fingertip
+
+# SCHUNK Co-act EGP-C 64 URID on the robot's tool connector (egpc_node.py, egp_c.py, egpc_io.py). cell.yaml
+# gripper.model: egp_c starts it, on the same /gripper names.
+/**/egpc_node:
+  ros__parameters:
+    io: ur_driver               # how it reaches the tool connector; gripper.launch.py sets it from the cell's backend:
+                                # ur_driver (passthrough: UR's driver) or robot_node (ur_rtde: the robot node)
+    set_io_service: /io_and_status_controller/set_io        # ur_driver's: the tool outputs
+    io_states_topic: /io_and_status_controller/io_states    # ur_driver's: the tool inputs
+    set_tool_output_service: /robot/set_tool_output         # robot_node's: the tool outputs (index = pin - 16)
+    robot_state_topic: /robot/state                         # robot_node's: the inputs and outputs, bit = pin
+    open_output_pin: 16         # set_io pin 16 = tool DO0 = "opens gripper" (manual 5.3.1, blue)
+    close_output_pin: 17        # tool DO1 = "closes gripper" (pink)
+    open_input_pin: 17          # io_states pin 17 = tool DI1: true = fully open (measured 2026-11-13)
+    closed_input_pin: 16        # tool DI0: true = fully closed; both false = in between (moving, or on a part)
+
+    command_gap_s: 0.05         # other output off -> this one on (the manual: >= 15 ms between commands)
+    stroke_time_s: 2.0          # a close not fully closed by then is on a part; an open not fully open, blocked. A full
+                                # open took ~0.8-1 s on the cell (2026-11-13/14: 1.0 cut several off half-open)
+    poll_s: 0.01                # sensor checks while moving
+    set_io_timeout_s: 1.0       # ur_driver: per set_io call
+    tool_output_timeout_s: 3.0  # robot_node: per set_tool_output call (the first connects the robot's I/O interface)
+    state_timeout_s: 0.5        # the tool I/O older than this: the robot's node not running, the action aborts
+    publish_rate_hz: 20.0       # /gripper/state
+
+    open_width_m: 0.0395        # /gripper/state width at the ends: the kit fingers' range 19.5-39.5 mm
+    closed_width_m: 0.0195      #   (nominal, not measured; NaN in between)
+
+# Zimmer GEP2000 (digital I/O) on a UR's tool connector, the EGP-C's two ways (gep2000_node.py, gep2000.py, egpc_io.py).
+# cell.yaml gripper.model: gep2000 (or gripper.launch.py model:=gep2000) starts it, on the same /gripper names. The
+# tool outputs' mode on the pendant (e-Series: Sourcing = PNP) and the jumpers on Zimmer's adapter board must match.
+/**/gep2000_node:
+  ros__parameters:
+    io: robot_node              # how it reaches the tool connector; gripper.launch.py sets it from the cell's backend:
+                                # robot_node (ur_rtde: the robot node) or ur_driver (passthrough: UR's driver)
+    set_tool_output_service: /robot/set_tool_output         # robot_node's: the tool outputs
+    robot_state_topic: /robot/state                         # robot_node's: the inputs and outputs
+    set_io_service: /io_and_status_controller/set_io        # ur_driver's: the tool outputs
+    io_states_topic: /io_and_status_controller/io_states    # ur_driver's: the tool inputs
+    close_output: 0             # tool output 0 (blue) closes, tool output 1 (pink) opens: as wired on the bench and
+    open_output: 1              #   tried on the arm (2026-12-09)
+    open_input: 0               # tool input on when fully open: the gripper's white wire on yellow (tool input 0);
+                                # -1 = not wired, a move then judged by stroke_time_s alone
+    closed_input: 1             # tool input on when fully closed: its blue wire on green (tool input 1), the bench's
+                                # (2026-12-09)
+
+    command_gap_s: 0.05         # other output off -> this one on (never both on)
+    stroke_time_s: 1.0          # CHECK: a move's end without sensors; with them, a close not fully closed by then is
+                                # on a part (MEASURE: a full stroke's time)
+    poll_s: 0.01                # sensor checks while moving
+    tool_output_timeout_s: 3.0  # robot_node: per set_tool_output call (the first connects the robot's I/O interface)
+    set_io_timeout_s: 1.0       # ur_driver: per set_io call
+    state_timeout_s: 0.5        # the tool I/O older than this: the robot's node not running, a move refused
+    publish_rate_hz: 20.0       # /gripper/state
+
+    open_width_m: 0.033         # /gripper/state width at the ends (the sensors wired): the fingertips' gap, measured
+    closed_width_m: 0.014       #   on Dobot_CR5A_1's GEP2000 (2026-12-10, the user): 33 mm open, 14 mm closed on
+                                #   nothing (only reported: a move to 0 closes, any other width opens)
+
+# Robotiq Hand-E on the robot's tool connector, through Robotiq's URCap on the robot (hand_e_node.py, hand_e.py).
+# cell.yaml gripper.model: hand_e (or gripper.launch.py model:=hand_e) starts it, on the same /gripper names.
+/**/hand_e_node:
+  ros__parameters:
+    host: ""                    # its URCap's text server: the robot, cell.yaml's robot.ip (or gripper.host),
+                                # passed by gripper.launch.py
+    port: 63352
+    timeout_s: 1.0              # per request
+
+    # width between the user's curved fingertips (their concave walls, Ø18 inside): POS 0 = fully open, the walls'
+    # centres 37 mm apart (from the CAD, the jaws as Robotiq's STEP draws them, taken as fully open), so 55 mm across
+    # their insides; 50 mm of stroke to POS 255 (5 mm: never reached, the walls meet first, at 9 mm)
+    open_width_m: 0.055
+    closed_width_m: 0.005
+    empty_width_m: 0.010        # stopped on something narrower than this: the fingertips on each other, nothing held
+
+    speed: 128                  # 0..255
+    default_force_n: 20.0       # grip force when the goal's max_effort is 0 (the Hand-E: 20..185 N; 60 until 2026-11-24)
+    force_n: [20.0, 185.0]      # the grip force at FOR 0 and 255 (Robotiq's datasheet)
+    label: Robotiq Hand-E       # the gripper, in messages
+    motion_timeout_s: 5.0       # the grip action stops the gripper and aborts after this
+    busy_timeout_s: 0.3         # motion over if not seen moving this long after the command (already there)
+    activation_timeout_s: 10.0  # the first command activates it if needed: a full open and close, ~3 s
+    poll_rate_hz: 50.0          # status reads while moving
+    publish_rate_hz: 10.0       # /gripper/state (each a few requests to the URCap)
+
+# Robotiq 2F-85 / 2F-140 over the network: Modbus RTU through an RS-485/Ethernet converter (robotiq_2f_node.py,
+# robotiq_2f.py), on any arm. cell.yaml gripper.model: robotiq_2f85 or robotiq_2f140, gripper.host: the converter's
+# address (gripper.launch.py names the node after the model: one section each). The Hand-E node's logic: its keys.
+# The converter: TCP server, transparent (protocol None), 115200 8N1 as the gripper (UR12e_1's Waveshare RS485 TO
+# POE ETH (B): port 4196, its default).
+/**/robotiq_2f85_node:
+  ros__parameters:
+    host: ""                    # the converter: cell.yaml's gripper.host, passed by gripper.launch.py
+    port: 4196                  # CHECK: the converter's TCP port (a Waveshare's default)
+    slave: 9                    # the gripper's Modbus address (Robotiq's default)
+    timeout_s: 0.5              # per request (an answer takes a few ms)
+
+    open_width_m: 0.085         # Robotiq's fingertips: 85 mm apart at POS 0 (the stroke), touching at POS 255:
+    closed_width_m: 0.0         #   nominal, TO MEASURE (POS where they touch, a close on nothing)
+    empty_width_m: 0.005        # stopped on something narrower than this: the fingertips on each other, nothing held
+
+    speed: 128                  # 0..255 (20..150 mm/s)
+    default_force_n: 20.0       # grip force when the goal's max_effort is 0
+    force_n: [20.0, 235.0]      # the grip force at FOR 0 and 255 (Robotiq's datasheet)
+    label: Robotiq 2F-85
+    motion_timeout_s: 5.0       # the grip action stops the gripper and aborts after this
+    busy_timeout_s: 0.3         # motion over if not seen moving this long after the command (already there)
+    activation_timeout_s: 10.0  # the first command activates it if needed: a full open and close
+    poll_rate_hz: 25.0          # status reads while moving (one request each, ~10 ms on the RS-485)
+    publish_rate_hz: 10.0       # /gripper/state
+
+/**/robotiq_2f140_node:
+  ros__parameters:
+    host: ""                    # the converter: cell.yaml's gripper.host, passed by gripper.launch.py
+    port: 4196                  # CHECK: the converter's TCP port (a Waveshare's default)
+    slave: 9                    # the gripper's Modbus address (Robotiq's default)
+    timeout_s: 0.5              # per request (an answer takes a few ms)
+
+    open_width_m: 0.140         # Robotiq's fingertips: 140 mm apart at POS 0 (the stroke), touching at POS 255:
+    closed_width_m: 0.0         #   nominal, TO MEASURE (POS where they touch, a close on nothing)
+    empty_width_m: 0.005        # stopped on something narrower than this: the fingertips on each other, nothing held
+
+    speed: 128                  # 0..255 (30..250 mm/s)
+    default_force_n: 20.0       # grip force when the goal's max_effort is 0
+    force_n: [10.0, 125.0]      # the grip force at FOR 0 and 255 (Robotiq's datasheet)
+    label: Robotiq 2F-140
+    motion_timeout_s: 5.0       # the grip action stops the gripper and aborts after this
+    busy_timeout_s: 0.3         # motion over if not seen moving this long after the command (already there)
+    activation_timeout_s: 10.0  # the first command activates it if needed: a full open and close
+    poll_rate_hz: 25.0          # status reads while moving (one request each, ~10 ms on the RS-485)
+    publish_rate_hz: 10.0       # /gripper/state
+
+# The Franka Hand on a Panda, over its own protocol (franka_hand_node.py, franka_hand.py), through the Panda's bridge:
+# its relay (robot_sdk/franka/hand_relay.py) passes it to the controller's port 1338, which the Jetson doesn't reach.
+# cell.yaml gripper.model: franka_hand starts it, on the same /gripper names. Desk's end-effector must be the Franka
+# Hand (with None the hand doesn't answer). Franka's values: a 80 mm stroke, 70 N continuous (140 N peak), 0.05 m/s.
+/**/franka_hand_node:
+  ros__parameters:
+    host: ""                    # the bridge PC: cell.yaml's robot.bridge, passed by gripper.launch.py
+    port: 1338                  # the hand's own; on a cell gripper.launch.py passes the relay's (robot.hand_port, 47003)
+    timeout_s: 1.0              # connect, and a stop's answer
+
+    open_width_m: 0.080         # /gripper/open; capped at the hand's max_width (homing measured 79.5 mm, 2026-12-09)
+    closed_width_m: 0.0         # /gripper/close's target (the fingertips meet at ~0); unused by the node: for the
+                                # recorder (episode.json's gripper widths)
+    empty_width_m: 0.003        # CHECK: a grasp stopped narrower than this: the fingertips on each other, nothing held
+    width_tolerance_m: 0.002    # CHECK: |width - target| below this = reached_goal
+
+    speed_m_s: 0.05             # m/s, the fingers' speed (CHECK: the datasheet's top speed, not yet tried)
+    default_force_n: 20.0       # grasp force when the goal's max_effort is 0
+    max_force_n: 70.0           # a larger max_effort is capped here (Franka: 70 N continuous)
+    label: Franka Hand
+    motion_timeout_s: 5.0       # a move or grasp unanswered this long: stopped, aborted (a full stroke ~1.6 s)
+    homing_timeout_s: 10.0      # homing: a full close and open
+    state_timeout_s: 0.5        # the UDP state older than this: no state (it comes at ~25 Hz)
+    reconnect_after_s: 3.0      # no state this long: the node ends, its launch starts it again (a new connection):
+                                # a bridge restart left it silent until killed by hand (2026-12-11)
+    poll_rate_hz: 50.0          # cancel checks and feedback while moving
+    publish_rate_hz: 20.0       # /gripper/state
+
+# Robotiq Hand-E on a Dobot's tool connector, through the controller (dobot_hand_e_node.py).
+# cell.yaml gripper.model: hand_e on a Dobot starts it, on the same /gripper names;
+# gripper.via picks the connection (gripper.launch.py passes it, with host). The Hand-E node's logic: its keys.
+/**/dobot_hand_e_node:
+  ros__parameters:
+    host: ""                    # the robot: cell.yaml's robot.ip, passed by gripper.launch.py
+    via: rtu                    # rtu / modbus_tcp: port 60000 (the tool's RS-485) in Modbus RTU / Modbus TCP frames;
+                                # dashboard: the controller's Modbus master through port 29999 (a second client of it).
+                                # CHECK: which one this controller takes (tools/dobot/hand_e_probe.py); cell.yaml's wins
+    tool_port: 60000            # the controller's port for the tool's RS-485 (rtu, modbus_tcp)
+    dashboard_port: 29999       # its dashboard (dashboard)
+    is_rtu: true                # dashboard: the master's isRTU, 1 or 0, as the controller takes it (the guide's
+                                # example passes 0); cell.yaml's gripper.is_rtu wins (tools/dobot/hand_e_probe.py)
+    slave: 9                    # the Hand-E's Modbus address (Robotiq's default)
+    baud: 115200                # the Hand-E's line, 8N1 (the dashboard connection sets the tool's RS-485 to it)
+    timeout_s: 0.5              # per request on port 60000 (rtu, modbus_tcp)
+    dashboard_timeout_s: 2.0    # per dashboard command (dashboard: the controller's own RS-485 exchange inside each
+                                # reply; the robot node's dashboard waits as long)
+
+    open_width_m: 0.050         # Robotiq's Hand-E fingertips: 50 mm apart at POS 0 (the stroke), touching at POS 255:
+    closed_width_m: 0.0         #   nominal, TO MEASURE with this cell's fingertips (UR3_1's curved ones: hand_e_node's)
+    empty_width_m: 0.005        # stopped on something narrower than this: the fingertips on each other, nothing held
+
+    speed: 128                  # 0..255
+    default_force_n: 20.0       # grip force when the goal's max_effort is 0
+    force_n: [20.0, 185.0]      # the grip force at FOR 0 and 255 (Robotiq's datasheet)
+    label: Robotiq Hand-E       # the gripper, in messages
+    motion_timeout_s: 5.0       # the grip action stops the gripper and aborts after this
+    busy_timeout_s: 0.3         # motion over if not seen moving this long after the command (already there)
+    activation_timeout_s: 10.0  # the first command activates it if needed: a full open and close, ~3 s
+    poll_rate_hz: 20.0          # status reads while moving (one request each: through the controller, not measured)
+    publish_rate_hz: 10.0       # /gripper/state
+
+# A gripper on a Damiao DM-J4310-2EC motor, CAN FD on the Jetson's USB-CAN adapter (damiao_node.py, damiao.py), on
+# any arm. cell.yaml gripper.model: damiao, gripper.host: its SocketCAN interface. The Hand-E node's logic: its keys.
+# The interface set up first (not by the node): sudo ip link set can1 up type can bitrate 1000000 dbitrate 5000000
+# fd on restart-ms 100. The bench's (2026-12-09): a SavvyCAN-FD 2CH (seen as a PEAK PCAN-USB Pro FD), the motor on
+# its CAN1 = can1, CAN FD 1M/5M (nothing else answered).
+/**/damiao_node:
+  ros__parameters:
+    host: can0                  # the SocketCAN interface: cell.yaml's gripper.host, passed by gripper.launch.py
+    motor_id: 8                 # its CAN ID: commands to it (the bench's: OpenArm's gripper numbering)
+    master_id: 24               # its Master ID (0x18): its answers
+    timeout_s: 0.2              # no answer this long: the state fails (powered? the e-stop?)
+    mit_limits: [12.5, 30.0, 10.0]  # the motor's PMAX (rad), VMAX (rad/s), TMAX (Nm), as set in Damiao's tool
+
+    # homing: the first command finds the two ends (the fingers close, then open, slowly, ~3 s), so each gripper's
+    # own (each encoder sits its own way): open_rad / closed_rad below only until then, or with homing false
+    homing: true
+    homing_closed_sign: 1       # closing turns the shaft toward greater angles (both bench grippers)
+    homing_speed_rad_s: 1.0
+    homing_torque_nm: 0.6       # enough for the fingers' friction (~0.3 Nm measured), little against the stops
+    homing_max_rad: 1.6         # no end within this from where it starts: refused (the stroke: ~1.17 rad)
+    homing_min_span_rad: 1.0    # ends nearer than this: something between the fingers, refused
+
+    # the output shaft's absolute position (rad) with the fingers fully open (POS 0) and closed (POS 255), measured
+    # on one of the bench's two with tools/damiao/probe.py (2026-12-09: the motor disabled, the fingers moved by hand to each end);
+    # opening is toward negative angles. Equal: the node refuses. Another gripper's (its encoder its own): its cell's
+    # cell.yaml gripper.settings (the other's: -1.172 / 0.001); homing finds them itself
+    open_rad: -1.185
+    closed_rad: -0.022
+    open_width_m: 0.095         # the fingertips' distance at open_rad (measured, caliper) and at closed_rad
+    closed_width_m: 0.0         #   (touching)
+    empty_width_m: 0.005        # stopped on something narrower than this: the fingertips on each other, nothing held
+
+    kp: 20.0                    # stiffness (Nm/rad) and damping (Nm s/rad) of the motor's MIT loop: the fingers stop
+                                # friction / kp short of the target (kp 8 on the bench: a close stopped ~0.02 rad short,
+                                # 2.2 mm, 2026-12-09); the force capped apart (torque_nm)
+    kd: 0.3
+    speed: 128                  # 0..255 on speed_rad_s
+    speed_rad_s: [0.5, 6.0]     # the set point's speed at SPE 0 and 255 (the motor: 21 rad/s unloaded)
+    default_force_n: 20.0       # grip force when the goal's max_effort is 0
+    force_n: [5.0, 60.0]        # TO MEASURE: the fingertips' force at torque_nm's ends (FOR 0 and 255)
+    torque_nm: [0.3, 3.0]       # the motor's torque at FOR 0 and 255 (3 Nm: its rated torque; 7 Nm its peak)
+    tolerance_rad: 0.02         # |position - target| below this: at the target (~1.6 mm of width)
+    stalled_s: 0.3              # short of the target and still this long: stopped on something
+    rate_hz: 200.0              # commands a second while enabled (each answered: the state)
+    label: Damiao DM-J4310 gripper
+    motion_timeout_s: 5.0       # the grip action stops the gripper and aborts after this
+    busy_timeout_s: 0.3         # motion over if not seen moving this long after the command (already there)
+    activation_timeout_s: 10.0  # the first command enables the motor and finds the ends (homing, ~3 s)
+    poll_rate_hz: 50.0          # status reads while moving (the loop's latest answer: no bus traffic)
+    publish_rate_hz: 20.0       # /gripper/state
+
+# ChangingTek CTAG2F90-D, Modbus RTU on the Jetson's USB-RS485 adapter (ctag2f90d_node.py, ctag2f90d.py), on any arm.
+# cell.yaml gripper.model: ctag2f90d, gripper.host: its serial port (best its /dev/serial/by-id/ name: the same
+# adapter whatever else is plugged in), else host below. The Hand-E node's logic: its keys. Its registers as found on
+# the bench (2026-12-10, C-10's gripper on a CH340 stick): ctag2f90d.py.
+/**/ctag2f90d_node:
+  ros__parameters:
+    host: /dev/ttyUSB0          # the adapter's serial port: cell.yaml's gripper.host, passed by gripper.launch.py
+    baud: 115200                # 8N1, the gripper's
+    slave: 1                    # the gripper's Modbus address
+    timeout_s: 0.3              # per request, then sent once more (an answer: ~10 ms through the stick)
+
+    open_width_m: 0.090         # TO MEASURE: the jaws' opening at 1000 ‰ of the stroke (POS 0): 90 mm, its label's
+    closed_width_m: 0.0         #   stroke; 0 at 0 ‰ (POS 255). With the cell's fingertips: their distance at both ends
+    empty_width_m: 0.003        # stopped on something narrower than this: the fingertips on each other, nothing held
+    min_stroke_counts: 29000    # a homing's stroke under this is warned (a jaw rubbing): ~29650 with bare jaws;
+                                #   fingers that meet before the jaws close: the cell's own (cell.yaml gripper.settings)
+
+    speed: 51                   # 0..255 as % of its top speed (51: 20 %, a full stroke in ~1 s at 20 % force)
+    default_force_n: 5.0        # grip force when the goal's max_effort is 0 (20 %: the force caps the speed too)
+    force_n: [0.0, 25.0]        # CHECK: the grip force at FOR 0 and 255 (25 N: its datasheet's most; % taken as linear)
+    tolerance_permille: 5       # |opening - target| at most this (0.45 mm), and still: at the target (it settles
+                                # within 1 ‰)
+    still_s: 0.2                # still this long: a move over (its reached flag comes ~0.5 s late, or never)
+    stop_lead_s: 0.04           # CHECK: a stop aims the jaws' speed x this ahead of them (they run on 6 mm at 20 %
+                                # speed, 23 mm at 100 %, then come back)
+    label: ChangingTek CTAG2F90-D
+    motion_timeout_s: 5.0       # the grip action stops the gripper and aborts after this
+    busy_timeout_s: 0.3         # motion over if not seen moving this long after the command (already there)
+    activation_timeout_s: 10.0  # the first command waits out its power-up homing (a few seconds), then enables it
+    poll_rate_hz: 20.0          # status reads while moving (two requests each)
+    publish_rate_hz: 10.0       # /gripper/state
+
+# Weiss / SCHUNK WSG 50-110 over its own Ethernet, GCL text commands (wsg_node.py, wsg.py).
+# cell.yaml gripper.model: wsg50 starts it, on the same /gripper names, on any arm (gripper.host replaces host
+# below). The gripper's web interface must have TCP and "Use text based interface" on (Settings -> Command Interface).
+/**/wsg_node:
+  ros__parameters:
+    host: 192.168.16.20         # the WSG's IP: ours (2026-12-10; its SD card said 192.168.0.20 before, the label's
+                                # 192.168.1.20 is the factory default)
+    port: 1000                  # GCL over TCP (the factory default)
+    timeout_s: 1.0              # connect, each query, and a command's ACK
+
+    open_width_m: 0.110         # /gripper/open: the WSG 50-110's full stroke
+    empty_width_m: 0.002        # a close ended narrower than this: the fingers on each other (0.7 mm, 2026-12-10)
+    width_tolerance_m: 0.002    # CHECK: |width - target| below this = reached_goal
+
+    speed_m_s: 0.1              # m/s, the fingers' speed (the WSG 50's top: 0.42)
+    default_force_n: 20.0       # grip force when the goal's max_effort is 0
+    min_force_n: 5.0            # CHECK: a smaller max_effort is raised here
+    max_force_n: 80.0           # a larger max_effort is capped here (the label's nominal force, Fn = 80 N)
+    release_m: 0.005            # RELEASE's pull back (m) before the next command after a grip
+    part_width_tolerance_m: 0.22  # PWT, per connection: 2 x the stroke, so a close holds a part met anywhere on the
+                                # way (with the gripper's own, 10 mm, an early contact is a collision). Taken (2026-12-10)
+    label: WSG 50-110
+    motion_timeout_s: 5.0       # a motion unfinished this long: stopped, aborted (a full stroke at 0.1 m/s: 1.1 s)
+    homing_timeout_s: 15.0      # homing: a run to the end stop
+    state_rate_hz: 20.0         # the state's poll (5 queries each: POS, SPEED, FORCE, GRIPSTATE, SYSFLAGS)
+    state_timeout_s: 0.5        # the polled state older than this: no state
+    poll_rate_hz: 50.0          # cancel checks and feedback while moving
+    publish_rate_hz: 20.0       # /gripper/state
+    reconnect_s: 2.0            # a lost connection: a new one tried this often

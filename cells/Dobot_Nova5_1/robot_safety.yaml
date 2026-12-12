@@ -1,0 +1,12 @@
+# The Dobot_Nova5_1 robot's own safety settings, as set on it (DobotStudio Pro). They hold whatever the software does; the
+# software's limits (joint_limits.yaml, workspace.yaml) sit inside them. No code reads this file: it records what
+# was set, so the cell's owner can check it and a change during the event is easy to spot. Fill in each value as
+# DobotStudio Pro shows it (null / "": not set there).
+set_on_robot: ""   # FILL IN: when, and by whom ("2026-12-10, <name>")
+signed_off: ""     # FILL IN: when, and by whom, once the cell's owner checked every value below
+dobotstudio_pro:
+  collision_level: null         # collision detection's level: how hard a push or a collision must be to stop the arm
+  safety_walls: ""              # the virtual walls, if set
+  joint_ranges_deg: {}          # if narrowed there: joint name: [min, max]
+  tool_frame: null              # the active tool index (0: the flange, until the tool work lands)
+  payload_kg: null              # the payload set there: the same as tool.yaml's

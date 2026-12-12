@@ -1,0 +1,19 @@
+# The cell this repo was built on: a UR5e, three USB Baslers (cam3 fixed above the table, cam1 / cam2 a stereo pair
+# on the flange), a RealSense D455 above the table, a bare flange. It runs on a PC (no jetson:). What each key does and
+# where to find its value: cells/README.md. Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same
+# hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+robot:
+  type: ur5e                  # FILL IN: UR's model name, on the robot's label: ur3, ur5, ur10 (CB3), ur3e, ur5e, ...
+  ip: 192.168.0.101           # FILL IN: the control box (e-Series pendant: Settings > System > Network); the PC is .100
+  rtde_frequency_hz: 125      # CHECK: the e-Series allows up to 500 Hz; 125 kept from the UR3
+gripper:
+  model: none                 # FILL IN: what's on the flange: hand_e (Robotiq), rg2ft (OnRobot), egp_c (SCHUNK), none
+cameras:                      # FILL IN: the Basler cameras, name: "serial" (the sticker, or tools/jetson/cameras.py discover)
+  cam1: "25310762"
+  cam2: "25309002"
+  cam3: "25508764"
+depth_camera: true            # FILL IN: the RealSense D455 (camera_system config/depth_camera.yaml)
+video:
+  encoder: auto               # CHECK: the live view's H.264: gpu (nvh264enc), cpu (x264enc), auto (gpu if there), off
+  scale: 1.0                  # CHECK: the live view's size, a fraction of the camera's

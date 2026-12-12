@@ -1,0 +1,13 @@
+# The UFactory_850_3 robot's own safety settings, as set on it (UFactory Studio). They hold whatever the software does; the
+# software's limits (joint_limits.yaml, workspace.yaml) sit inside them. No code reads this file: it records what
+# was set, so the cell's owner can check it and a change during the event is easy to spot. Fill in each value as
+# UFactory Studio shows it (null / "": not set there).
+set_on_robot: ""   # FILL IN: when, and by whom ("2026-12-10, <name>")
+signed_off: ""     # FILL IN: when, and by whom, once the cell's owner checked every value below
+ufactory_studio:
+  collision_sensitivity: null   # how hard a push or a collision must be to stop the arm (0: detection off)
+  safety_boundary: ""           # the boundary box, if set: x, y, z min and max (mm)
+  reduced_mode: ""              # its speed limits, if on
+  joint_ranges_deg: {}          # if narrowed there: joint name: [min, max]
+  tcp_offset: ""                # the TCP offset set there (the flange, 0 0 0, until the tool work lands)
+  payload_kg: null              # the payload set there: the same as tool.yaml's

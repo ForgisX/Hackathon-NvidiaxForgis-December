@@ -1,0 +1,47 @@
+# The Dobot CR5A, driven through Dobot's TCP/IP interface by robot_sdk's Dobot backend (docs/robot/dobot.md).
+# A Dobot cell needs only this file: the arm plans its own motions, no MoveIt, no UR calibration. What each key
+# does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+# Its network: 192.168.15.x, a subnet of its own (the user, 2026-12-09): the arm came at 192.168.5.1, Dobot's
+# factory address, as Dobot_Nova5_1's, which keeps 192.168.5.x.
+jetson:                       # JetPack R39.2.1, first boot done (2026-12-09)
+  address: 192.168.15.30      # its wired port (enP8p1s0), set by tools/prepare_jetson.py; on the Wi-Fi: 192.168.252.35
+  user: corentinplumet        # the user created at its first boot
+robot:
+  type: cr5a                  # the Dobot CR5A
+  ip: 192.168.15.10           # moved 2026-12-09 in DobotStudio Pro, its remote control set to local first (in TCP
+                              # mode it edits nothing); came at 192.168.5.1, the factory's (MAC 00:0e:c6:93:f1:e3)
+gripper:
+  model: gep2000              # a Zimmer GEP2000 on the tool connector, through Zimmer's adapter board (cells/README.md;
+                              # tried on this arm 2026-12-09): tool output 0 closes, 1 opens (gripper.yaml)
+cameras:                      # the cell's cameras (cells/README.md)
+  cam1:                       # a Lucid PHX032S-C, GigE on the cell's switch, through Aravis; aravis_settings' defaults
+    driver: aravis            # (camera_system config/cameras.yaml), then these, UFactory_850_3's (it was its cam2
+    id: "262700017"           # until 2026-12-10: the user gave it to this cell); at 192.168.15.21
+    settings:
+      AcquisitionFrameRate: 10    # CHECK: full size (2048 x 1536, 3 MB) at 10 fps, ~31 MB/s on the Jetson's 1 Gb port
+      DeviceLinkThroughputLimitMode: "On"  # Off by default: full frames come in bursts at the port's speed and some
+      DeviceLinkThroughputLimit: 40000000  # are lost (UR3_1, 2026-12-07): 40 MB/s, its 31 spread out
+      ExposureAutoLimitAuto: "Off"         # its auto exposure's limit otherwise the frame period (~100 ms at 10 fps:
+      ExposureAutoUpperLimit: 48000.0      # a moving arm blurred); capped in us like the Baslers' 48 ms
+    dataset:
+      fps: 15
+      settings:                   # 1024 x 768, measured clean at 30 fps on UR3_1's (arv-camera-test, 2026-12-07)
+        BinningHorizontal: 2
+        BinningVertical: 2
+  cam2:                       # its USB webcam, in the Jetson: GXvision on it, "XC-TECH 2k usb Camera Redeagle" to
+    driver: uvc               # USB (5843:7884, drivers/uvc.py's Redeagle): uvc_settings' defaults, 1280 x 720 in
+    id: "20250820.1412"       # MJPG at 30 fps (its only rate); its USB serial, in /dev/v4l/by-id/
+depth_camera: false           # FILL IN: true if a RealSense D455 is in the cell
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.15.30           # the Jetson's wired address (jetson.address)
+    - 192.168.252.35          # its Wi-Fi address on DARE Campus Event (given by DHCP, 2026-12-09)
+  port: 5560

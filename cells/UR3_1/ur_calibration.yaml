@@ -1,0 +1,47 @@
+# FROM THE ROBOT: this robot's own, never copied from another cell (tools/prepare_jetson.py
+# fetches it). The UR3's factory calibration (its controller at 192.168.0.69), extracted with ur_calibration on
+# 2026-10-06 (in git history as cell_description config/ur3_calibration.yaml, 83d35e5); confirmed 2026-12-03.
+kinematics:
+  shoulder:
+    x: 0
+    y: 0
+    z: 0.15183628722293038
+    roll: -0
+    pitch: 0
+    yaw: 0.00012839391094361861
+  upper_arm:
+    x: -3.9426028453935217e-05
+    y: 0
+    z: 0
+    roll: 1.5714777601999645
+    pitch: 0
+    yaw: -3.9183035078771418e-05
+  forearm:
+    x: -0.24383646247762444
+    y: 0
+    z: 0
+    roll: 3.135569794272409
+    pitch: 3.141324139911736
+    yaw: 3.1415730147126579
+  wrist_1:
+    x: -0.21329414731283336
+    y: 0.00048102245967150665
+    z: 0.11227670501300699
+    roll: 3.1373084210180164
+    pitch: -3.1412756294365791
+    yaw: 3.1415660784019854
+  wrist_2:
+    x: -5.2194683290194975e-05
+    y: -0.085173744653281161
+    z: -6.1917551396100434e-05
+    roll: 1.5715232825104293
+    pitch: 0
+    yaw: 8.2112343901380154e-05
+  wrist_3:
+    x: 1.4596988218565009e-05
+    y: 0.082394043285107008
+    z: -2.542992942215941e-05
+    roll: 1.5704876888448605
+    pitch: 3.1415926535897931
+    yaw: -3.1415203638762148
+  hash: calib_15465298929837877399

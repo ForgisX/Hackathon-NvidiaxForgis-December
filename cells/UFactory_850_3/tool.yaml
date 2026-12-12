@@ -1,0 +1,15 @@
+# What is on the UFactory_850_3's flange: its tool point (TCP) and its payload, as measured. The robot node sends the
+# payload to the controller at every start (its freedrive and collision detection use it), replacing what
+# UFactory Studio has, and keeps the controller's TCP at the flange: this robot's model has its tcp there, so a TCP
+# here other than 0 0 0 isn't sent yet (the log says so). Its log says what it set, or what the robot refused.
+# A 0 kg payload with a gripper in cell.yaml is the placeholder: its payload isn't sent (the controller's own kept; the TCP is sent
+# all the same; prepare_jetson's report says so) until it's filled in.
+# MEASURE: the TCP with a ruler from the flange's face (the fingertips' ends, closed); the mass on a scale (or the
+# datasheet's plus the coupling); the centre of mass from the datasheet.
+measured: "2026-12-11: TCP z by ruler, flange face to the fingertips' ends, closed"
+tcp:           # from the flange (tool0): m, and rad (roll, pitch, yaw; 0 0 0: no turn, as the pendant's 0 0 0)
+  xyz: [0.0, 0.0, 0.172]
+  rpy: [0.0, 0.0, 0.0]
+payload:
+  mass: 1.2      # kg: Weiss/SCHUNK's datasheet (WSG 50-110), an adapter not included
+  cog: [0.0, 0.0, 0.069]   # ESTIMATE (2026-12-11): on the flange axis, ~40 % of the TCP's height; no datasheet value

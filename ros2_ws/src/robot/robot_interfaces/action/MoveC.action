@@ -1,0 +1,12 @@
+# Move the TCP along the circular arc from the current pose through `via` to `pose`.
+# The orientation turns smoothly from the current one to the one of `pose` (the orientation of `via` is ignored).
+geometry_msgs/Pose via  # a point on the arc, in the robot base frame (m)
+geometry_msgs/Pose pose # target TCP pose, end of the arc, in the base frame (m, quaternion)
+float64 speed           # TCP speed (m/s); 0 = default from robot.yaml
+float64 acceleration    # m/s^2; 0 = default from robot.yaml
+---
+bool success
+string message
+---
+geometry_msgs/Pose pose # current TCP pose in the base frame
+float64 remaining       # distance to the target position (m)

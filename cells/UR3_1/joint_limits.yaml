@@ -1,0 +1,60 @@
+# The UR3_1 cell's joint limits, the robot node's and MoveIt's (the robot's own limits are its safety settings on the
+# pendant). They override ur_description's.
+# - velocity / acceleration: 180 deg/s and 180 deg/s^2 for every joint, as ur5e-demo's (the UR3's wrists can do 360
+#   deg/s: not needed). A request's scaling factor (0..1) scales them; the pendant's speed slider applies on top.
+# - position (rad): TO MEASURE on the pendant by moving the arm through the cell's workspace (ur5e-demo's comment says
+#   how). Until then the same arm configuration as ur5e-demo's (elbow and wrists on one side: IK can't flip to the
+#   other) with the base free to turn +-185 deg (the shared motion profiles go to -185: from_left; a profile outside
+#   these stops the skills at start). Wrist 3: unlimited (continuous joint, always moved the short way).
+#   A start state outside them can't be planned from: move the arm back inside first (pendant).
+# The robot node refuses joint moves and servo targets outside the position ranges below (move_l: the workspace
+# box, workspace.yaml); MoveIt plans within them where it runs.
+measured: ""   # MEASURE: when, and by whom ("2026-12-10, <name>"), once the values below are this cell's
+default_velocity_scaling_factor: 0.1
+default_acceleration_scaling_factor: 0.1
+joint_limits:
+  shoulder_pan_joint:  # -185 .. 185 deg
+    has_position_limits: true
+    min_position: -3.2289
+    max_position: 3.2289
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  shoulder_lift_joint:  # -180 .. 0 deg: the upper arm above the table's level
+    has_position_limits: true
+    min_position: -3.1416
+    max_position: 0.0
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  elbow_joint:  # -160 .. 0 deg
+    has_position_limits: true
+    min_position: -2.7925
+    max_position: 0.0
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  wrist_1_joint:  # -180 .. 0 deg
+    has_position_limits: true
+    min_position: -3.1416
+    max_position: 0.0
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  wrist_2_joint:  # 0 .. 180 deg
+    has_position_limits: true
+    min_position: 0.0
+    max_position: 3.1416
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416
+  wrist_3_joint:
+    has_velocity_limits: true
+    max_velocity: 3.1416
+    has_acceleration_limits: true
+    max_acceleration: 3.1416

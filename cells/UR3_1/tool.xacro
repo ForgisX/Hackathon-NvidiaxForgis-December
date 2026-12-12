@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+  What is on the UR3's flange in the UR3_1 cell: a Damiao gripper (cells/README.md, damiao; 2026-12-10, the Hand-E
+  before: git history). Included by cell_description's urdf/cell.urdf.xacro (from the cell's profile, CELL);
+  ${prefix} is its tf_prefix. Frames: tool0 = the flange, z out of the flange.
+  Two links, always there (MoveIt, the SRDF and the skills use their names):
+  - gripper: the gripper's body and fingers (look, collisions, mass);
+  - tcp: the tool point, between the fingertips' ends, the frame MoveIt plans for.
+  No model of the gripper yet: no meshes, so tool_gripper names it for prepare_jetson's profile check. TO MEASURE: its
+  shape (a box or cylinder here, as UR12e_1's 2F-140), and tool.yaml's TCP and payload.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <xacro:property name="tool_gripper" value="damiao"/>
+  <xacro:property name="gripper_xyz" value="0 0 0"/>  <!-- the flange to the gripper's base: TO MEASURE -->
+  <xacro:property name="gripper_rpy" value="0 0 0"/>
+  <!-- the TCP and the payload, as measured: the cell's tool.yaml (this file keeps the tool's shape) -->
+  <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+
+  <joint name="${prefix}gripper_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}gripper"/>
+    <origin xyz="${gripper_xyz}" rpy="${gripper_rpy}"/>
+  </joint>
+  <link name="${prefix}gripper">
+    <xacro:if value="${tool['payload']['mass'] > 0}">
+      <inertial>
+        <origin xyz="${tool['payload']['cog'][0]} ${tool['payload']['cog'][1]} ${tool['payload']['cog'][2]}" rpy="0 0 0"/>
+        <mass value="${tool['payload']['mass']}"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </xacro:if>
+  </link>
+
+  <!-- the TCP: tool.yaml's -->
+  <joint name="${prefix}tcp_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}tcp"/>
+    <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+  </joint>
+  <link name="${prefix}tcp"/>
+</robot>

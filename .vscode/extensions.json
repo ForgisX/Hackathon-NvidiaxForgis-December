@@ -1,0 +1,48 @@
+{
+  "recommendations": [
+    // --- Python: ruff is the formatter and linter, mypy the type checker
+    "charliermarsh.ruff",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-python.mypy-type-checker",
+
+    // --- TypeScript / React
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+
+    // --- .NET
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit",
+
+    // --- Rust
+    "rust-lang.rust-analyzer",
+    "tamasfe.even-better-toml",
+
+    // --- C / C++
+    "ms-vscode.cpptools",
+    "ms-vscode.cmake-tools",
+    "xaver.clang-format",
+
+    // --- Infrastructure
+    "hashicorp.terraform",
+    "ms-azuretools.vscode-docker",
+
+    // --- Config formats
+    "editorconfig.editorconfig",
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml",
+
+    // --- Workflow / review
+    "github.vscode-github-actions",
+    "github.vscode-pull-request-github",
+    "davidanson.vscode-markdownlint",
+  ],
+
+  "unwantedRecommendations": [
+    "ms-python.black-formatter",
+    "ms-python.isort",
+    "ms-python.flake8",
+    "ms-python.pylint",
+  ],
+}

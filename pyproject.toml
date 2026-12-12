@@ -1,0 +1,65 @@
+[project]
+name = "cell-minimal"
+version = "0.1.0"
+# Same Python and numpy major as ROS 2 Jazzy (Ubuntu 24.04), so rclpy works in this environment.
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy>=1.26,<2",
+    "opencv-python>=4.9,<5",
+    "pypylon>=26.8",
+    "pymodbus>=3.15", # the OnRobot RG2-FT driver (gripper_system rg2ft.py), Modbus TCP
+    "pyserial>=3.5", # the ChangingTek CTAG2F90-D driver (gripper_system ctag2f90d.py), Modbus RTU on a USB-RS485 stick
+    "pyyaml>=6",
+    "scipy>=1.17.1",
+    "ur-rtde>=1.6.5",
+    "pyzmq>=26", # the gateway's ZeroMQ (cell_gateway)
+    "xarm-python-sdk>=1.18", # the UFactory 850 (robot_sdk/ufactory)
+    "fairino-sdk", # the FAIRINO FR3 (robot_sdk/fairino): FAIRINO's SDK, vendored
+    "cell-api", # the teams' client and its wire protocol, shared with the gateway (cell_gateway): its public repo
+    "google-cloud-storage>=3", # the recording's Google Cloud store (cell_recorder store.py, docs/recording.md)
+]
+
+[tool.uv.sources]
+cell-api = { git = "https://github.com/corentinplumet/cell-api", tag = "v0.5.0rc1" }  # docs: cell-api.readthedocs.io
+# not on PyPI: FAIRINO's Robot.py, unmodified, in the release matching the robot's software (vendor/fairino-sdk/README.md)
+fairino-sdk = { path = "vendor/fairino-sdk" }
+
+[tool.uv]
+# Use the system Python 3.12 (the one ROS is built for), not a uv-managed one.
+python-preference = "only-system"
+
+[dependency-groups]
+dev = [
+    "catkin-pkg>=1.0",
+    "colcon-common-extensions>=0.3.0",  # builds ros2_ws with this venv's Python: the nodes get its packages (xarm)
+    "empy>=3.3,<4",
+    "lark>=1.1,<2",
+    "mypy>=2.4.0",
+    "pytest>=9.1.1",
+    "ruff>=0.16.10",
+]
+
+[tool.mypy]
+# ROS launch and build files (launch/ would shadow the ROS launch package)
+exclude = ['launch/', 'setup\.py$', 'ros2_ws/(build|install|log)/', 'vendor/']  # colcon's output; vendored code
+
+# mypy: modules from ROS 2, GStreamer (gi) and the system Python: not installable with uv, or without type information.
+[[tool.mypy.overrides]]
+module = ["rclpy", "rclpy.*", "sensor_msgs.*", "foxglove_msgs.*", "camera_interfaces.*", "rcl_interfaces.*",
+          "launch", "launch.*", "launch_ros.*", "ament_index_python.*", "gi", "gi.*", "pypylon", "pypylon.*", "yaml",
+          "setuptools", "control_msgs.*", "geometry_msgs.*", "std_srvs.*", "gripper_interfaces.*",
+          "diagnostic_msgs.*", "robot_interfaces.*", "rtde_receive", "rtde_control", "rtde_io", "dashboard_client",
+          "trajectory_msgs.*", "controller_manager_msgs.*", "action_msgs.*", "builtin_interfaces.*", "std_msgs.*",
+          "moveit_msgs.*", "shape_msgs.*", "moveit_configs_utils", "moveit_configs_utils.*", "robot_system.*",
+          "check_common", "visualization_msgs.*", "tf2_ros", "tf2_ros.*", "scipy", "scipy.*", "fairino", "fairino.*",
+          "xarm", "xarm.*", "panda_py", "panda_py.*", "google.cloud", "google.cloud.*", "serial", "serial.*",
+          "evdev", "evdev.*", "jog_interfaces.*", "recorder_interfaces.*", "lifecycle_msgs.*",
+          "unique_identifier_msgs.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["ros2_ws/src", "tools"]
+# ROS's launch_testing plugins (on a machine with ROS sourced): with apt's pytest 7.4 they turn one test file's
+# module-level skip into "no tests collected" for the whole run. No test here uses them.
+addopts = "-p no:launch_testing -p no:launch_ros"
+pythonpath = ["tools", "ros2_ws/src/robot/robot_sdk", "ros2_ws/src/camera/cell_calibration", "ros2_ws/src/skills/cell_skills", "ros2_ws/src/cell_profile", "ros2_ws/src/camera/camera_system", "ros2_ws/src/gripper/gripper_system", "ros2_ws/src/gateway/cell_gateway", "ros2_ws/src/recorder/cell_recorder", "ros2_ws/src/jog/cell_jog"]

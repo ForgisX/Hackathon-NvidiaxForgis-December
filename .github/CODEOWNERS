@@ -1,0 +1,23 @@
+# Code owners
+
+# Default owner for everything not matched below.
+
+*                           @ForgisX/engineering
+
+# Security-sensitive paths: CI definitions, secret-scanning and hook config.
+
+/.github/ @ForgisX/security
+/.github/workflows/ @ForgisX/security
+/SECURITY.md @ForgisX/security
+/.gitleaks.toml @ForgisX/security
+/.pre-commit-config.yaml @ForgisX/security
+
+# Infrastructure: production topology and data residency.
+
+/terraform/ @ForgisX/platform
+/**/Dockerfile @ForgisX/platform
+/docker-compose*.yml @ForgisX/platform
+
+# Authentication and authorisation.
+
+/auth-server/ @ForgisX/security

@@ -1,0 +1,42 @@
+# The joint_trajectory_controller of KUKA's RSI driver, as the iisy's backend needs it: the driver's supervisor
+# (supervisor.py) passes this file to KUKA's launch as jtc_config. KUKA's own file
+# (kuka_rsi_driver/config/joint_trajectory_controller_config.yaml), plus:
+# - interpolate_from_desired_state: a new trajectory starts from the controller's own command, not from the
+#   measured joints. With KUKA's file (false, the controller's default) every goal starts from the measured joints:
+#   whatever the arm lags behind the command becomes a step in the command (found on the real controller with mock
+#   hardware, 2026-12-11: 10 deg in one cycle). The backend refuses to move a controller without it (ros.py reads
+#   this parameter).
+# - constraints: the controller itself aborts a trajectory, and holds, when a joint is further than `trajectory`
+#   (rad) from its command on the way: an arm that stopped by itself (its safety). The backend watches the same (backend.py:
+#   1 deg from where its plan was in the last FOLLOW_LAG_S, 0.25 s) and slows the command smoothly, first only
+#   while the command moves slower than ~19 deg/s: faster, this limit comes first. It also aborts an arm that
+#   follows 0.1 rad late: at the 0.18 s measured on the arm (2026-12-11, at 2 deg/s) that is from 32 deg/s. CHECK.
+#   `goal` (rad) within goal_time (s) of the end, or the goal fails: "reached" then means the joints are there.
+/**/joint_trajectory_controller:
+  ros__parameters:
+    joints:
+    - joint_1
+    - joint_2
+    - joint_3
+    - joint_4
+    - joint_5
+    - joint_6
+
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+    # KUKA's file's; the controller of ros2_controllers 4.43 has no such parameter any more and publishes its
+    # controller_state at every cycle (250 Hz): the backend's link takes only the ones it needs (ros.py)
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    allow_nonzero_velocity_at_trajectory_end: true
+    interpolate_from_desired_state: true
+    constraints:
+      goal_time: 1.5
+      joint_1: {trajectory: 0.1, goal: 0.005}
+      joint_2: {trajectory: 0.1, goal: 0.005}
+      joint_3: {trajectory: 0.1, goal: 0.005}
+      joint_4: {trajectory: 0.1, goal: 0.005}
+      joint_5: {trajectory: 0.1, goal: 0.005}
+      joint_6: {trajectory: 0.1, goal: 0.005}

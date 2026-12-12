@@ -1,0 +1,15 @@
+# The KUKA_iisy_1 cell's joint ranges (rad), with the robot node's joint names. They narrow the robot's own ranges,
+# never widen them: move_j targets outside are refused, and /robot/capabilities reports them
+# (cells/README.md, "The other files"). Until measured, they are the robot's own (below: KUKA's software limits,
+# 1 deg inside): the cell behaves as without this file.
+# MEASURE: move the arm through the cell's work area, note each joint's range (with a margin, away from the
+# table, the walls and the camera stands), and set min_position / max_position in rad (the degrees in the
+# comment). Only the positions are read. A joint with has_position_limits: false keeps the robot's own range.
+measured: ""   # MEASURE: when, and by whom ("2026-12-10, <name>"), once the ranges below are this cell's
+joint_limits:
+  joint_1: {has_position_limits: true, min_position: -3.2114, max_position: 3.2114}  # -184.0 .. 184.0 deg: the iisy's own
+  joint_2: {has_position_limits: true, min_position: -3.9968, max_position: 0.8552}  # -229.0 .. 49.0 deg: the iisy's own
+  joint_3: {has_position_limits: true, min_position: -2.6005, max_position: 2.6005}  # -149.0 .. 149.0 deg: the iisy's own
+  joint_4: {has_position_limits: true, min_position: -3.1241, max_position: 3.1241}  # -179.0 .. 179.0 deg: the iisy's own
+  joint_5: {has_position_limits: true, min_position: -1.9024, max_position: 1.9024}  # -109.0 .. 109.0 deg: the iisy's own
+  joint_6: {has_position_limits: true, min_position: -3.8223, max_position: 3.8223}  # -219.0 .. 219.0 deg: the iisy's own

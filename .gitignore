@@ -1,0 +1,120 @@
+# Secrets
+.env
+.env.*
+!.env.template
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.yaml
+secrets.yml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfplan
+crash.log
+crash.*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.local
+npm-debug.log*
+yarn-error.log*
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Rust
+target/
+**/*.rs.bk
+
+# C / C++
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+compile_commands.json
+conan_toolchain.cmake
+conanbuild*
+vcpkg_installed/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+__MACOSX/
+
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Local agent config
+.claude/settings.local.json
+
+# ROS 2 workspace output (recreated by colcon build)
+ros2_ws/install/
+ros2_ws/log/
+
+# calibration sessions (images, robot poses, results): ros2_ws/src/camera/cell_calibration
+/data/
+
+# Pose estimation: downloaded assets, generated datasets, training runs (large, reproducible)
+pose_estimation/data/
+
+# Camera calibration sessions (images, robot poses, results)
+calibration/data/
+
+# rendered image pools (GBs)
+pose_estimation/image_generation_examples/general_motor_pool/
+pose_estimation/image_generation_examples/dcx_pool/
+
+# tools/prepare_jetson.py reports
+prepare-reports/
+# tools/check_api.py reports
+api-reports/
+# the Jetson's cell (tools/prepare_jetson.py writes it on the Jetson)
+/CELL
+
+# a cell's Google Cloud key (docs/commands.md, section 7): on its Jetson only, never in the repo
+gcs_key.json
+# a team's read-only key (docs/recording.md, "Reading the episodes from the bucket"): the team's, never in a repo
+team_key.json

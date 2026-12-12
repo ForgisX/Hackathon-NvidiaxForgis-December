@@ -1,0 +1,9 @@
+# The KUKA_iisy_1 cell's workspace box: the tool point (TCP) stays inside it. The robot node refuses a move_j whose
+# target has the tool outside it (the tool's place computed from KUKA's model of the arm and tool.yaml's tool
+# point; the way there isn't checked). Metres, in the robot's base frame (the tool's position as the pendant shows
+# it, World frame; it shows mm). Without min and max: no box (the cell behaves as without this file).
+# MEASURE: move the tool to the cell's corners and over the table, read its x, y and z there, and set min and max:
+# the lowest and the highest of each, kept clear of the table, the walls and the camera stands.
+measured: ""   # MEASURE: when, and by whom ("2026-12-10, <name>")
+min: null      # MEASURE: [x, y, z] in m, e.g. [-0.40, -0.60, 0.02]
+max: null      # MEASURE: [x, y, z] in m, e.g. [0.60, 0.60, 0.70]

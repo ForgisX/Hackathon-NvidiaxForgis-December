@@ -1,0 +1,43 @@
+line-length = 100
+target-version = "py311"
+
+exclude = [
+    ".venv",
+    "__pycache__",
+    "migrations",
+    "alembic/versions",
+    "vendor",  # others' code, kept byte for byte (vendor/fairino-sdk: FAIRINO's SDK)
+]
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # import sorting
+    "B",    # bugbear — likely bugs
+    "UP",   # pyupgrade
+    "ASYNC",# async correctness
+    "S",    # flake8-bandit — security (8.28 secure coding)
+    "T20",  # no print statements in shipped code
+    "SIM",  # simplification
+]
+
+ignore = [
+    "E501",  # line length handled by the formatter
+]
+
+[lint.per-file-ignores]
+# Assertions and hardcoded test values are expected in tests.
+"tests/**"      = ["S101", "S105", "S106"]
+"**/test_*.py"  = ["S101", "S105", "S106"]
+# Scripts may print.
+"scripts/**"    = ["T20"]
+# Developer tools: print, run ROS commands (S607) and read local status APIs (S310).
+"**/tools/**"   = ["T20", "S310", "S607"]
+"**/cell_calibration/calibrate.py" = ["T20"]  # an interactive command-line tool (ros2 run cell_calibration calibrate)
+# Calibration CLI reports to the operator.
+"calibration/calibrate.py" = ["T20"]
+
+[format]
+quote-style = "double"
+indent-style = "space"

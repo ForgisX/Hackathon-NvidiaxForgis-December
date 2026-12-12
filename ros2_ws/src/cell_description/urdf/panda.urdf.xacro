@@ -1,0 +1,138 @@
+<?xml version="1.0"?>
+<!--
+  The Franka Emika Panda's model (FER), for robot_state_publisher on a Panda cell (cell_bringup cell.launch.py,
+  cell_profile MODELS): /robot_description, /tf from the robot node's /robot/joint_states, /tf_static.
+  Franka's own (franka_description, Apache-2.0, commit 7aeeddc, release 2.9.0: robots/fer/kinematics.yaml and
+  joint_limits.yaml as robots/common/franka_arm.xacro uses them, end_effectors/common/franka_hand.xacro; its meshes in
+  meshes/franka with Franka's LICENSE and NOTICE), with:
+  - the joints named as the robot node names them, panda_joint1..panda_joint7 (robot_sdk franka JOINT_NAMES; Franka's
+    are fer_joint1..fer_joint7);
+  - the frames every cell has: world, base (Franka's link0: where the bridge gives the tool poses; a calibrated
+    camera's parent), tool0 (the flange: Franka's link8, 107 mm past joint 7) and tcp (tool.yaml's TCP: the flange
+    without a cell);
+  - the Franka Hand where cell.yaml's gripper is franka_hand: on the flange turned -45 deg about z, as Franka mounts it;
+    its fingers drawn fixed and open (35 mm each side, Franka's "open"): their width isn't on /robot/joint_states;
+  - Franka's meshes: COLLADA visuals (their own colours), STL collisions; no inertias (nothing here simulates).
+  The kinematics are Franka's DH parameters, the bridge's own (robot_sdk franka kinematics.py): the flange lands where
+  it computes it (test/test_model.py). A Panda's tool pose (O_T_EE) is Desk's end-effector setting: tool.yaml's TCP
+  must be the same, or the jog node refuses to start (its tool check: 10 mm, 1 deg).
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cell">
+
+  <xacro:property name="arm_meshes" value="package://cell_description/meshes/franka/panda"/>
+  <xacro:property name="hand_meshes" value="package://cell_description/meshes/franka/hand"/>
+  <xacro:property name="finger_open" value="0.035"/>  <!-- each finger's travel drawn: Franka's "open" (0 .. 0.04) -->
+
+  <xacro:macro name="panda_link" params="name mesh">
+    <link name="${name}">
+      <visual>
+        <geometry><mesh filename="${arm_meshes}/visual/${mesh}.dae"/></geometry>
+      </visual>
+      <collision>
+        <geometry><mesh filename="${arm_meshes}/collision/${mesh}.stl"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <!-- joint: name, parent, child, Franka's origin (x y z, roll pitch yaw), its range (rad), torque (N m), speed (rad/s) -->
+  <xacro:macro name="panda_joint" params="name parent child xyz rpy lower upper effort velocity">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${lower}" upper="${upper}" effort="${effort}" velocity="${velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- a finger, fixed on the hand: side 1 the left (Franka's finger_joint1), -1 the right (turned pi, as Franka's) -->
+  <xacro:macro name="panda_finger" params="name side">
+    <link name="${name}">
+      <visual>
+        <geometry><mesh filename="${hand_meshes}/visual/finger.dae"/></geometry>
+      </visual>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="hand"/>
+      <child link="${name}"/>
+      <origin xyz="0 ${side * finger_open} 0.0584" rpy="0 0 ${0.0 if side > 0 else pi}"/>
+    </joint>
+  </xacro:macro>
+
+  <link name="world"/>
+  <joint name="world_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:panda_link name="base" mesh="link0"/>
+  <xacro:panda_link name="link1" mesh="link1"/>
+  <xacro:panda_link name="link2" mesh="link2"/>
+  <xacro:panda_link name="link3" mesh="link3"/>
+  <xacro:panda_link name="link4" mesh="link4"/>
+  <xacro:panda_link name="link5" mesh="link5"/>
+  <xacro:panda_link name="link6" mesh="link6"/>
+  <xacro:panda_link name="link7" mesh="link7"/>
+
+  <xacro:panda_joint name="panda_joint1" parent="base" child="link1" xyz="0 0 0.333" rpy="0 0 0"
+                     lower="-2.8973" upper="2.8973" effort="87" velocity="2.175"/>
+  <xacro:panda_joint name="panda_joint2" parent="link1" child="link2" xyz="0 0 0" rpy="${-pi/2} 0 0"
+                     lower="-1.7628" upper="1.7628" effort="87" velocity="2.175"/>
+  <xacro:panda_joint name="panda_joint3" parent="link2" child="link3" xyz="0 -0.316 0" rpy="${pi/2} 0 0"
+                     lower="-2.8973" upper="2.8973" effort="87" velocity="2.175"/>
+  <xacro:panda_joint name="panda_joint4" parent="link3" child="link4" xyz="0.0825 0 0" rpy="${pi/2} 0 0"
+                     lower="-3.0718" upper="-0.0698" effort="87" velocity="2.175"/>
+  <xacro:panda_joint name="panda_joint5" parent="link4" child="link5" xyz="-0.0825 0.384 0" rpy="${-pi/2} 0 0"
+                     lower="-2.8973" upper="2.8973" effort="12" velocity="2.61"/>
+  <xacro:panda_joint name="panda_joint6" parent="link5" child="link6" xyz="0 0 0" rpy="${pi/2} 0 0"
+                     lower="-0.0175" upper="3.7525" effort="12" velocity="2.61"/>
+  <xacro:panda_joint name="panda_joint7" parent="link6" child="link7" xyz="0.088 0 0" rpy="${pi/2} 0 0"
+                     lower="-2.8973" upper="2.8973" effort="12" velocity="2.61"/>
+
+  <!-- the flange (Franka's link8), and the tool's point (below) -->
+  <link name="tool0"/>
+  <joint name="tool0_joint" type="fixed">
+    <parent link="link7"/>
+    <child link="tool0"/>
+    <origin xyz="0 0 0.107" rpy="0 0 0"/>
+  </joint>
+  <!-- the tool point: the cell's tool.yaml (tcp: xyz m, rpy rad from the flange), as the URs' tool.xacro reads it;
+       without a cell (cell:=<its folder>, cell_bringup passes it), the flange -->
+  <xacro:arg name="cell" default=""/>
+  <link name="tcp"/>
+  <xacro:if value="${'$(arg cell)' == ''}">
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+  <xacro:unless value="${'$(arg cell)' == ''}">
+    <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+    </joint>
+    <!-- the Franka Hand, where the cell's gripper is one (cell.yaml gripper.model) -->
+    <xacro:property name="profile" value="${xacro.load_yaml('$(arg cell)/cell.yaml')}"/>
+    <xacro:if value="${'gripper' in profile and str(profile['gripper'].get('model', '')) == 'franka_hand'}">
+      <link name="hand">
+        <visual>
+          <geometry><mesh filename="${hand_meshes}/visual/hand.dae"/></geometry>
+        </visual>
+        <collision>
+          <geometry><mesh filename="${hand_meshes}/collision/hand.stl"/></geometry>
+        </collision>
+      </link>
+      <joint name="hand_joint" type="fixed">
+        <parent link="tool0"/>
+        <child link="hand"/>
+        <origin xyz="0 0 0" rpy="0 0 ${-pi/4}"/>
+      </joint>
+      <xacro:panda_finger name="leftfinger" side="1"/>
+      <xacro:panda_finger name="rightfinger" side="-1"/>
+    </xacro:if>
+  </xacro:unless>
+</robot>

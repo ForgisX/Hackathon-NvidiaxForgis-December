@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!--
+  What is mounted on the flange: the ONLY file to edit when a gripper (or any tool) goes on the robot.
+  Included by cell_description's urdf/cell.urdf.xacro (from the cell's profile, CELL); ${prefix} is its tf_prefix. Frames: tool0 = the flange, z out of the flange.
+
+  Two links, always there (MoveIt, the SRDF and the skills use their names):
+  - gripper: the tool's body. Bare flange: no shape, no mass.
+  - tcp: the tool point, the frame MoveIt plans for (cell_skills planning_client TIP). Bare flange: on tool0.
+
+  The robot node compares them with the pendant once a second (robot_system tool_check.py): set the same TCP and
+  payload there (Installation -> General -> TCP / Payload), or it reports which is off.
+
+  To mount a gripper (from its CAD):
+  1. Export its STL (binary, mm) into cell_description's meshes/gripper/ (or meshes/grippers/<model>/): visual.stl (the look, any detail) and collision.stl (a convex
+     hull, few triangles: MoveIt checks it on every pose it plans), in the gripper's frame (z = 0 its face on the
+     flange, z its axis). Simple boxes or cylinders instead of collision.stl work too.
+  2. Fill in the properties below (where the gripper sits on the flange) and tool.yaml (its TCP, its mass).
+  3. Uncomment the visual / collision blocks.
+  4. Rebuild (cell_description) and check it in Foxglove or RViz: the model, the tcp frame at the fingertips.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <!-- m, rad, kg -->
+  <!-- UR5e_1 (2026-12-09): the SCHUNK Co-act EGP-C 64-N-N-URID (cell.yaml gripper.model: egp_c), placed as on this
+       robot in November (git 83d35e5, cell_description/urdf/ur3_rg2ft.urdf.xacro's egp_c): its ISO 50 plate on the
+       12.5 mm ring, turned -180 deg (the camera mount's -90 less a quarter turn: which way round isn't known, the jaws
+       look the same both ways). Check it in Foxglove: the ring and the yaw may have changed since.
+       The meshes' frame: z = 0 the plate's face, z the gripper's axis, x the fingers' opening direction;
+       collision.stl: their convex hull grown by 5 mm. The fingers: their envelope, 90 x 30 mm, 144.25 .. 202.5 mm from
+       the plate's face (the spring-loaded fingers' end, 13 mm past the TCP). -->
+  <xacro:property name="egpc_mount" value="0.0125"/>                     <!-- the ring: flange face to the plate's face -->
+  <xacro:property name="egpc_yaw_deg" value="-180"/>                     <!-- about the tool axis -->
+  <xacro:property name="gripper_xyz" value="0 0 ${egpc_mount}"/>
+  <xacro:property name="gripper_rpy" value="0 0 ${radians(egpc_yaw_deg)}"/>
+  <xacro:property name="fingers_from" value="0.14425"/>                  <!-- plate face to the fingers' envelope -->
+  <xacro:property name="fingers_to" value="0.2025"/>
+  <xacro:property name="gripper_margin" value="0.005"/>                  <!-- added around the fingers' collision box -->
+  <!-- the TCP and the payload, as measured: the cell's tool.yaml (this file keeps the tool's shape; the pendant's
+       202 mm and 1.5 kg at z 100 mm there until MEASURED) -->
+  <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+
+  <joint name="${prefix}gripper_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}gripper"/>
+    <origin xyz="${gripper_xyz}" rpy="${gripper_rpy}"/>
+  </joint>
+  <link name="${prefix}gripper">
+    <visual>
+      <geometry>
+        <mesh filename="package://cell_description/meshes/grippers/egp_c/visual.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="egpc">
+        <color rgba="0.55 0.57 0.6 1.0"/>
+      </material>
+    </visual>
+    <visual> <!-- the fingers' envelope -->
+      <origin xyz="0 0 ${(fingers_from + fingers_to) / 2}"/>
+      <geometry>
+        <box size="0.090 0.030 ${fingers_to - fingers_from}"/>
+      </geometry>
+      <material name="egpc_fingers">
+        <color rgba="0.9 0.6 0.1 0.6"/>
+      </material>
+    </visual>
+    <collision> <!-- the body -->
+      <geometry>
+        <mesh filename="package://cell_description/meshes/grippers/egp_c/collision.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <collision> <!-- the fingers -->
+      <origin xyz="0 0 ${(fingers_from + fingers_to) / 2}"/>
+      <geometry>
+        <box size="${0.090 + 2 * gripper_margin} ${0.030 + 2 * gripper_margin} ${fingers_to - fingers_from + 2 * gripper_margin}"/>
+      </geometry>
+    </collision>
+    <xacro:if value="${tool['payload']['mass'] > 0}">
+      <!-- tool.yaml's payload: its centre from the flange, in this link's frame (egpc_mount along z, radians(egpc_yaw_deg) about z) -->
+      <xacro:property name="cog" value="${tool['payload']['cog']}"/>
+      <xacro:property name="yaw" value="${radians(egpc_yaw_deg)}"/>
+      <inertial>
+        <origin xyz="${cog[0] * cos(yaw) + cog[1] * sin(yaw)} ${cog[1] * cos(yaw) - cog[0] * sin(yaw)} ${cog[2] - egpc_mount}" rpy="0 0 0"/>
+        <mass value="${tool['payload']['mass']}"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </xacro:if>
+  </link>
+
+  <joint name="${prefix}tcp_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}tcp"/>
+    <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+  </joint>
+  <link name="${prefix}tcp"/>
+</robot>

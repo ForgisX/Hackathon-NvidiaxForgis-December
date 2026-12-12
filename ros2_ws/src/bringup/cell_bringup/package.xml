@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>cell_bringup</name>
+  <version>0.1.0</version>
+  <description>One launch file for the cell: cameras, robot, robot model (TF) and the Foxglove bridge.</description>
+  <maintainer email="corentin.plumet@forgis.com">Corentin Plumet</maintainer>
+  <license>Proprietary</license>
+
+  <exec_depend>cell_profile</exec_depend>  <!-- the cell's profile (CELL) -->
+  <exec_depend>camera_system</exec_depend>
+  <exec_depend>gripper_system</exec_depend>  <!-- the gripper's node (cell.yaml gripper.model) -->
+  <exec_depend>robot_system</exec_depend>
+  <exec_depend>robot_sdk</exec_depend>  <!-- the robot node of a cell whose robot isn't a UR -->
+  <exec_depend>cell_gateway</exec_depend>  <!-- the teams' gateway (cell.yaml gateway) -->
+  <exec_depend>cell_recorder</exec_depend>  <!-- the teams' demonstrations (cell.yaml recording) -->
+  <exec_depend>cell_jog</exec_depend>  <!-- the jogging node (a cell whose robot servos) -->
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>robot_control</exec_depend>
+  <exec_depend>cell_description</exec_depend>
+  <exec_depend>robot_moveit_config</exec_depend>
+  <exec_depend>cell_calibration</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

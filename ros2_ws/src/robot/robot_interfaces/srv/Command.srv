@@ -1,0 +1,5 @@
+# A text command and its text answer (the motion console: Foxglove's Call Service panel as a command line)
+string command
+---
+bool success
+string message

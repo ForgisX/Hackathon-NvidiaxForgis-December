@@ -1,0 +1,7 @@
+# /recorder/stop (docs/recording.md): the episode ended, kept or discarded, labelled or not.
+bool keep                     # false: the episode is deleted
+string outcome                # "success", "failure" or "" (unlabelled: never taken for success)
+float64 score                 # 0..1, NaN: none
+---
+bool success
+string message                # what became of the episode, or why the stop was refused (it is still recording)

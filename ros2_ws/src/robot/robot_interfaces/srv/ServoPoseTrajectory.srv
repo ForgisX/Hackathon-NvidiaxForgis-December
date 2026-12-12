@@ -1,0 +1,12 @@
+# One batch of timed tool poses for the servo (/robot/servo_pose_trajectory): the tool of
+# RobotState's tcp_pose, in the robot's base frame (m, a unit quaternion), each pose reached at header.stamp + its
+# time_from_start, on the Jetson's clock (stamp zero: from the batch's arrival). The robot node cuts it into straight
+# steps of at most 2 mm and 1 deg, turns them into joints (the robot's inverse kinematics) and follows them as a
+# /robot/servo_trajectory batch: the same caps and ends. It replaces the rest of the running batch; refused (the
+# running one kept) with the reason: a pose outside the cell's box, out of reach, or a singularity on the way.
+std_msgs/Header header
+builtin_interfaces/Duration[] time_from_start
+geometry_msgs/Pose[] poses
+---
+bool success
+string message

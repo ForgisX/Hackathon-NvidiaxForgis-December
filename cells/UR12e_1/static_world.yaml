@@ -1,0 +1,27 @@
+# Fixed obstacles of the UR12e_1 cell, loaded into MoveIt's planning scene at startup (robot_moveit_config static_world
+# node). Boxes, in metres, in the robot's base frame as on the pendant ("base": z = 0 on the robot's mounting surface).
+# position = the box's centre. TO MEASURE: these are a first guess from the UR12e's reach (1300 mm + the 2F-140
+# ~0.25 m), not the cell's table and fixtures: measure them, add a margin, and add the cameras' stands and anything else
+# in reach.
+# touches: the robot's links allowed to touch a box (MoveIt's allowed collisions), what stands on it.
+measured: ""   # MEASURE: when, and by whom ("2026-12-10, <name>"), once the values below are this cell's
+frame: base
+boxes:
+  # the surface the robot stands on: its top at z = 0, covering the working space between the walls
+  - name: mounting_surface
+    size: [3.2, 3.2, 0.02]
+    position: [0.0, 0.0, -0.010]
+    touches: [base_link_inertia]
+  # the working space: x and y from -1.60 to +1.60 m from the base, from the table to 2.0 m
+  - name: wall_x_plus
+    size: [0.02, 3.2, 2.0]
+    position: [1.61, 0.0, 1.0]
+  - name: wall_x_minus
+    size: [0.02, 3.2, 2.0]
+    position: [-1.61, 0.0, 1.0]
+  - name: wall_y_plus
+    size: [3.2, 0.02, 2.0]
+    position: [0.0, 1.61, 1.0]
+  - name: wall_y_minus
+    size: [3.2, 0.02, 2.0]
+    position: [0.0, -1.61, 1.0]

@@ -1,0 +1,26 @@
+# The cell at boot: run_cell.sh starts `ros2 launch cell_bringup cell.launch.py` for the cell ~/cell/CELL names (its
+# launch arguments from its cell.yaml: robot.backend), as the Jetson's user. The software stage of
+# tools/prepare_jetson.py installs it in ~/.config/systemd/user/ and enables it, with linger on: the user's manager,
+# and so the cell, starts at boot with nobody logged in.
+#   systemctl --user stop cell     (a launch by hand, a calibration, the robot node's checks: they need it stopped)
+#   systemctl --user start cell    restart cell    status cell
+#   journalctl --user -u cell -f   (its log)
+[Unit]
+Description=The cell: ros2 launch cell_bringup cell.launch.py (the cell ~/cell/CELL names)
+# never gives up: a robot switched on an hour after the Jetson is caught up at the next start
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# cell.launch.py: its own launch (a launch by hand next to it is refused), and a stage that doesn't come up (the UR
+# runtime waiting for a robot still off) ends the launch instead of leaving the cell without it
+Environment=CELL_SERVICE=1
+ExecStart=/bin/bash %h/cell/tools/jetson/run_cell.sh
+Restart=always
+RestartSec=10
+# as Ctrl-C in a terminal: launch stops its nodes (the arm's program, the cameras) before it ends
+KillSignal=SIGINT
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

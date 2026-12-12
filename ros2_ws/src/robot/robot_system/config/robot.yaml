@@ -1,0 +1,63 @@
+/**/robot_node:                # robot_node in any namespace
+  ros__parameters:
+
+    # robot_ip and rtde_frequency_hz: the cell's profile's (cell.yaml robot.ip, robot.rtde_frequency_hz), passed by
+    # robot.launch.py
+
+    publish_rate_hz: 125.0      # /robot/joint_states, /robot/tcp_pose, /robot/tcp_wrench
+    status_rate_hz: 10.0        # /robot_status
+    stale_timeout_s: 0.5        # no new robot data for this long -> the node stops (the launch file restarts it)
+    base_frame: "base"          # frame of /tcp_pose and /tcp_wrench: the robot base, as on the pendant (Base view)
+    # contract v2: robot.launch.py sets these from the cell's profile
+    robot_type: "ur"            # cell.yaml robot.type: the capabilities' model (UR3, UR5e, ...); ur3/ur5/ur10 are CB3s
+    state_rate_hz: 125.0        # /robot/state: each new sample, at most this often (cell.yaml robot.state_rate_hz)
+    joint_limits_file: ""       # the cell's joint_limits.yaml: its joint ranges in the capabilities ("": the UR's own)
+                                # outputs.<name>: <0..7>, from cell.yaml robot.outputs: what set_output may set
+                                # workspace_min, workspace_max: [x, y, z], from the cell's workspace.yaml (none: no box)
+
+    # Motions. Backend passthrough (the cell's): the robot node executes MoveIt's trajectories (/robot/execute_trajectory)
+    # through UR's runtime; speeds and limits come from MoveIt (joint_limits.yaml, the motion profiles).
+
+    # Backend ur_rtde: the robot node moves the robot itself (actions move_j, move_l, move_c). The robot's own safety limits
+    # (pendant: Installation -> Safety) apply on top of both.
+
+    motion:
+      enabled: true               # false = state only: no motion actions, the node never controls the robot
+      backend: "passthrough"      # "passthrough": trajectories through the UR ros2_control runtime (robot_control),
+                                  # never a ur_rtde control connection; "ur_rtde": moveJ / moveL / moveC with ur_rtde.
+                                  # Never run both on the robot at once. cell.launch.py's backend:= overrides this
+      start_tolerance: 0.01       # rad (0.6 deg), passthrough: a trajectory must start this close to the arm's joints
+      # streaming (passthrough: /robot/stream, MoveIt Servo's short trajectories one after the other; stream.py)
+      stream_max_step: 0.02       # rad (1.1 deg): every point of a streamed trajectory this close to the arm's joints,
+                                  # else the stream ends (at the insert search's few mm/s its window spans ~0.001)
+      stream_idle_s: 2.0          # no command for this long: the stream ends (the client gone)
+
+
+      # ---- ur_rtde backend only (move_j / move_l / move_c): unused with passthrough ----
+      # read by robot_sdk/ur/backend.py (URBackend): every key below is required there
+      # a goal's speed / acceleration of 0 uses the default; a goal above a maximum is refused
+      joint_speed: 0.3            # rad/s, leading joint (moveJ)
+      joint_speed_max: 1.0
+      joint_acceleration: 0.5     # rad/s^2
+      joint_acceleration_max: 1.5
+      joint_stop_acceleration: 2.0  # rad/s^2, deceleration when a moveJ is canceled
+      tcp_speed: 0.05             # m/s, TCP (moveL, moveC)
+      tcp_speed_max: 0.25
+      tcp_acceleration: 0.25      # m/s^2
+      tcp_acceleration_max: 1.0
+      tcp_stop_acceleration: 1.0  # m/s^2, deceleration when a moveL / moveC is canceled
+      joint_tolerance: 0.005      # rad (0.3 deg): target reached when every joint is this close
+      tcp_tolerance: 0.001        # m: target reached when the TCP is this close (moveL, moveC) ...
+      tcp_angle_tolerance: 0.005  # rad (0.3 deg): ... and the tool's orientation this close
+      arc_step_deg: 5.0           # moveC: one path point every 5 deg along the arc
+      arc_min_offset: 0.001       # m: moveC refused if via is closer than this to the start-end line (nearly straight)
+      # the servo (/robot/servo, /robot/servo_trajectory: robot_sdk/servo.py)
+      servo_speed_max: 0.5        # rad/s per joint: a far target is approached at this speed, never in one step
+      servo_acceleration_max: 2.0 # rad/s^2 per joint
+      servo_deviation_max: 0.1    # rad: the command never further than this from the measured joints (a slow slider)
+      servo_max_step: 0.15        # rad: a target further than this from the arm's joints is refused, the servo ended
+      servo_idle_s: 1.0           # no batch for this long after the last one ran out (the client gone): the servo ends
+      servo_horizon_s: 3.0        # a batch reaches at most this far ahead: a client gone mid-batch, at most 3 s of motion
+      servo_rate_hz: 125.0        # servoJ's rate, at most the RTDE rate (an e-Series: 125 until 500 is measured)
+      servo_lookahead_s: 0.1      # servoJ's lookahead time (0.03 .. 0.2 s): smooths the Jetson's timing
+      servo_gain: 300             # servoJ's gain (100 .. 2000)

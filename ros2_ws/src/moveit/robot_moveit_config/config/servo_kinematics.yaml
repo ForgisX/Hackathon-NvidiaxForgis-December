@@ -1,0 +1,10 @@
+# Servo's kinematics (launch/servo.launch.py): move_group's (kinematics.yaml), but KDL refining down to 1e-9.
+# Servo turns each twist into joints by solving IK from the joints it is at, one publish_period (8 ms) at a time: at
+# the insert search's speeds a step is micrometres (0.9 mm/s: 7 um), under KDL's default epsilon (1e-5): KDL took the
+# start as solved, and the arm stood still below ~1 mm/s (offline, 2026-10-29). Newton's steps from that close
+# converge in two or three iterations.
+arm:
+  kinematics_solver: kdl_kinematics_plugin/KDLKinematicsPlugin
+  kinematics_solver_search_resolution: 0.0050000000000000001
+  kinematics_solver_timeout: 0.05
+  epsilon: 1.0e-9

@@ -1,0 +1,103 @@
+[[PackageOverrides]]
+name = "webgl-constants"
+ecosystem = "npm"
+license.override = ["MIT"]
+effectiveUntil = 2027-08-26T00:00:00Z
+reason = """
+Carries no licence of any kind: none declared in package metadata, no repository,
+no homepage, and none in the npm registry. Reaches the estate as a transitive
+dependency of detect-gpu. Its content is a table of numeric enumeration constants
+defined by the WebGL specification, which is not original expression, so the
+practical exposure is slight. Approved as a package, not as a category: a second
+unlicensed dependency requires its own assessment. Reviewed annually.
+"""
+
+[[PackageOverrides]]
+name = "caniuse-lite"
+ecosystem = "npm"
+license.override = ["MIT"]
+effectiveUntil = 2027-08-26T00:00:00Z
+reason = """
+Licensed CC-BY-4.0. It is a browser compatibility dataset rather than source
+code, and the licence requires attribution only, with no obligation attaching to
+software that reads it. Approved as a package rather than adding CC-BY-4.0 to
+the allowlist, which would grant the category to future dependencies that might
+carry it over actual source. Reviewed annually.
+"""
+
+[[PackageOverrides]]
+name = "@better-fetch/fetch"
+ecosystem = "npm"
+license.override = ["MIT"]
+effectiveUntil = 2027-08-26T00:00:00Z
+reason = """
+Reported UNKNOWN because the upstream licence database has not indexed it. The
+npm registry declares MIT for the resolved version, verified 26 August 2026.
+This override records the verification rather than approving an unknown licence.
+Remove once the database catches up.
+"""
+
+[[PackageOverrides]]
+name = "numpy"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-10-02T00:00:00Z
+reason = """
+Reported non-standard because numpy 1.26 puts its whole 46 KB licence text in the
+package metadata instead of an SPDX identifier. numpy itself is BSD-3-Clause. The
+binary wheel also bundles OpenBLAS and LAPACK (BSD-3-Clause), small MIT parts, the
+GCC runtime (GPL-3.0 with the GCC Runtime Library Exception, which removes the GPL
+obligations for programs using it) and libquadmath (LGPL-2.1-or-later, shipped as a
+separate shared library, so it stays replaceable). Pinned below 2.0 to match ROS 2
+Jazzy; numpy 2 declares an SPDX expression, so remove this override when moving to it.
+"""
+
+[[PackageOverrides]]
+name = "pypylon"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-10-02T00:00:00Z
+reason = """
+Basler's Python wrapper for the pylon camera SDK, the only supported way to drive
+the cell's Basler cameras from Python. The wrapper source is BSD-3-Clause; the wheel
+is declared "Other/Proprietary" because it bundles the pylon runtime, which is under
+Basler's pylon licence (setup.py: "the resulting install contains pylon which is
+under the pylon license"). Approved as a package for use with Basler cameras, not as
+a category: any other proprietary dependency needs its own assessment. Reviewed annually.
+"""
+
+[[PackageOverrides]]
+name = "colorama"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-10-02T00:00:00Z
+reason = """
+Reported non-standard because the 0.4.6 metadata only carries the classifier "BSD
+License", no SPDX identifier. Its LICENSE.txt is BSD-3-Clause, verified 2 October
+2026. Development only: pytest uses it on Windows; it is not part of the product.
+This override records the verification rather than approving a new licence.
+"""
+
+[[PackageOverrides]]
+name = "typing-extensions"
+ecosystem = "PyPI"
+license.override = ["Python-2.0"]
+effectiveUntil = 2027-10-02T00:00:00Z
+reason = """
+Licensed PSF-2.0, the Python Software Foundation licence, which is the permissive
+core of the already allowed Python-2.0. Development only: required by mypy; not part
+of the product. Approved as a package rather than adding PSF-2.0 to the allowlist.
+Reviewed annually.
+"""
+
+[[PackageOverrides]]
+name = "ur-rtde"
+ecosystem = "PyPI"
+license.override = ["MIT"]
+effectiveUntil = 2027-10-03T00:00:00Z
+reason = """
+Reported non-standard because the 1.6.5 metadata carries the whole licence text
+instead of an SPDX identifier. Its LICENSE file (SDU Robotics) is MIT and the PyPI
+classifier is "OSI Approved :: MIT License", verified 3 October 2026. This override
+records the verification rather than approving a new licence.
+"""

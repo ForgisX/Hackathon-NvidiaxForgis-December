@@ -1,0 +1,6 @@
+# /jog/start (cell_jog's jog_node, docs/jogging.md): the tool jogged with the DualShock 3 or the
+# SpaceMouse plugged into the cell's Jetson, the robot's servo on; or refused with why (nothing left on).
+float64 gripper_force         # N: the session's grip force (the gripper toggle's grips); NaN or 0: the gripper's own default
+---
+bool success
+string message                # the device and the force in effect, and the warnings; or why refused

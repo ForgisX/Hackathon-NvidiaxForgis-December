@@ -1,0 +1,282 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      python-dirs: ${{ steps.scan.outputs.python-dirs }}
+      node-dirs: ${{ steps.scan.outputs.node-dirs }}
+      rust-dirs: ${{ steps.scan.outputs.rust-dirs }}
+      dotnet-solutions: ${{ steps.scan.outputs.dotnet-solutions }}
+      cmake-dirs: ${{ steps.scan.outputs.cmake-dirs }}
+      has-ros: ${{ steps.scan.outputs.has-ros }}
+      has-terraform: ${{ steps.scan.outputs.has-terraform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: scan
+        run: |
+          # Drop any directory nested under one already kept: a member crate or a
+          # nested CMakeLists.txt belongs to its parent project.
+          roots() { awk '{ for (i=1;i<=n;i++) if (index($0, r[i] "/")==1) next; r[++n]=$0; print }' ; }
+
+          py=$(find . -name pyproject.toml -not -path '*/node_modules/*' -not -path '*/.venv/*' \
+                 -printf '%h\n' | sort -u | jq -R . | jq -sc .)
+          nd=$(find . -name package.json -not -path '*/node_modules/*' \
+                 -printf '%h\n' | sort -u | jq -R . | jq -sc .)
+          # Cargo workspaces: only the root manifest, not every member crate.
+          rs=$(find . -name Cargo.toml -not -path '*/target/*' \
+                 -printf '%h\n' | sort -u | roots | jq -R . | jq -sc .)
+          # Prefer a solution file; fall back to project files when there is none.
+          dn=$(find . \( -name '*.sln' -o -name '*.slnx' \) -not -path '*/obj/*' | sort | jq -R . | jq -sc .)
+          if [ "$dn" = '[]' ]; then
+            dn=$(find . \( -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \) \
+                   -not -path '*/obj/*' | sort | jq -R . | jq -sc .)
+          fi
+          # ROS 2 packages (package.xml next to CMakeLists.txt) only build with ROS: the ros job builds them.
+          notros() { while read -r d; do [ -f "$d/package.xml" ] || echo "$d"; done ; }
+          cm=$(find . -name CMakeLists.txt -not -path '*/build/*' -not -path '*/cmake-build-*/*' \
+                 -printf '%h\n' | sort -u | notros | roots | jq -R . | jq -sc .)
+          ros=$(find . -name package.xml -not -path '*/build/*' -not -path '*/install/*' | head -1 | grep -q . \
+                  && echo true || echo false)
+          tf=$(find . -name '*.tf' -not -path '*/.terraform/*' | head -1 | grep -q . && echo true || echo false)
+
+          {
+            echo "python-dirs=$py"
+            echo "node-dirs=$nd"
+            echo "rust-dirs=$rs"
+            echo "dotnet-solutions=$dn"
+            echo "cmake-dirs=$cm"
+            echo "has-ros=$ros"
+            echo "has-terraform=$tf"
+          } >> "$GITHUB_OUTPUT"
+          echo "Python: $py"; echo "Node: $nd"; echo "Rust: $rs"
+          echo ".NET: $dn"; echo "CMake: $cm"; echo "ROS: $ros"; echo "Terraform: $tf"
+
+  python:
+    needs: detect
+    if: needs.detect.outputs.python-dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.detect.outputs.python-dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+
+      - name: Install (locked)
+        run: uv sync --locked --all-extras --dev
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy .
+
+      - name: Tests
+        run: uv run pytest -q
+
+  node:
+    needs: detect
+    if: needs.detect.outputs.node-dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.detect.outputs.node-dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+
+      - name: Install (locked)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Type check
+        run: |
+          if [ -f tsconfig.json ]; then npx --no-install tsc --noEmit -p tsconfig.json || npx --no-install tsc -b --dry; fi
+
+      - name: Tests
+        run: npm run test --if-present
+
+      - name: Build
+        run: npm run build --if-present
+
+  rust:
+    needs: detect
+    if: needs.detect.outputs.rust-dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.detect.outputs.rust-dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: ${{ matrix.dir }}
+
+      - name: Format check
+        run: cargo fmt --all --check
+
+      - name: Lint
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Tests
+        run: cargo test --all-features --locked
+
+      - name: Audit advisories
+        run: |
+          cargo install cargo-audit --locked || true
+          cargo audit
+
+  dotnet:
+    needs: detect
+    if: needs.detect.outputs.dotnet-solutions != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        solution: ${{ fromJson(needs.detect.outputs.dotnet-solutions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore (locked)
+        run: dotnet restore "${{ matrix.solution }}"
+
+      - name: Format check
+        run: dotnet format "${{ matrix.solution }}" --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build "${{ matrix.solution }}" --configuration Release --no-restore
+
+      - name: Tests
+        run: dotnet test "${{ matrix.solution }}" --configuration Release --no-build --verbosity normal
+
+      - name: Vulnerable packages
+        run: |
+          out=$(dotnet list "${{ matrix.solution }}" package --vulnerable --include-transitive 2>&1)
+          echo "$out"
+          echo "$out" | grep -qi "has the following vulnerable packages" && exit 1 || exit 0
+
+  cpp:
+    needs: detect
+    if: needs.detect.outputs.cmake-dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.detect.outputs.cmake-dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # C/C++ builds vary far more than the other stacks. This assumes CMake + CTest.
+      # Non-CMake projects (Make, Bazel, autotools) must replace this job.
+      - name: Format check
+        run: |
+          if [ -f .clang-format ]; then
+            files=$(find . -type f \( -name '*.c' -o -name '*.cc' -o -name '*.cpp' \
+                      -o -name '*.cxx' -o -name '*.h' -o -name '*.hpp' \) -not -path './build/*')
+            [ -n "$files" ] && clang-format --dry-run --Werror $files
+          else
+            echo "No .clang-format — skipping. Add one to enforce a coding standard (8.28)."
+          fi
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure
+
+  ros:
+    needs: detect
+    if: needs.detect.outputs.has-ros == 'true'
+    runs-on: ubuntu-latest
+    container: ros:jazzy
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      # Every ROS 2 package in the repo: install its package.xml dependencies (rosdep), then build it (colcon).
+      - name: Build
+        run: |
+          pkgs=$(find . -name package.xml -not -path './build/*' -not -path './install/*' -printf '%h ')
+          apt-get update
+          rosdep update --rosdistro "$ROS_DISTRO"
+          rosdep install --from-paths $pkgs --ignore-src -y
+          source "/opt/ros/$ROS_DISTRO/setup.bash"
+          colcon build --base-paths $pkgs
+
+  terraform-fmt:
+    needs: detect
+    if: needs.detect.outputs.has-terraform == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+  ci-required:
+    needs: [python, node, rust, dotnet, cpp, ros, terraform-fmt]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify no upstream job failed
+        run: |
+          results='${{ join(needs.*.result, ' ') }}'
+          echo "Upstream results: $results"
+          for r in $results; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              echo "::error::A required CI job did not succeed."
+              exit 1
+            fi
+          done

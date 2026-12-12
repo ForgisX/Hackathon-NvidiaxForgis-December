@@ -1,0 +1,29 @@
+# MoveIt's obstacle map (octomap) from the depth camera: what it sees becomes occupied 2 cm voxels every plan avoids,
+# what it sees through again is cleared. The robot and what it holds are removed by MoveIt itself (its model, padded);
+# the table and what lies outside the walls by camera_system's depth_filter (moved beyond max_range: cleared rays).
+# Any depth source fits, through depth_filter (the RealSense today, Basler stereo later).
+# In Foxglove: /obstacle_map/markers (obstacle_map_markers: the occupied voxels, coloured by height).
+# Fed only with cell_bringup's obstacle_map:=true (off by default since 2026-10-19: in some arm poses the cables along
+# the arm stick out beyond padding_offset and block the arm's own moves); without it the map stays empty.
+# Needs ros-jazzy-moveit-ros-perception (the plugin). The point cloud plugin, not the depth image one: that one marked
+# its "far" pixels occupied and stopped updating after ~25 s (its robot rendering, OpenGL) (2026-10-16).
+sensors:
+  - depth_camera
+depth_camera:
+  sensor_plugin: occupancy_map_monitor/PointCloudOctomapUpdater
+  point_cloud_topic: /cameras/depth_cam/obstacles/cloud   # depth_filter's output, in the camera frame
+  max_range: 1.5                      # m from the camera: farther points only clear their ray (depth_filter: 1.6 m)
+  point_subsample: 1                  # depth_filter already sends a quarter of the resolution
+  padding_offset: 0.10                # the robot model grown 10 cm before its points are removed: the cables along the
+                                      # arm (zip-tied over the shoulder) aren't in the model; with 3 or 6 cm their points
+                                      # stayed, a voxel touched the upper arm: "start state in collision", every plan
+                                      # refused (2026-10-17). The live scene replayed: valid from 8 cm. Cost: an object
+                                      # within 10 cm of the arm is unseen until the arm moves away
+  padding_scale: 1.0
+  max_update_rate: 15.0               # Hz: above depth_filter's 10 (what move_group keeps up with, ~10 clouds/s
+                                      # offline, 2026-10-17): as a minimum gap between clouds, 10 would drop every
+                                      # second one of clouds ~83 ms apart.
+                                      # Latency: a voxel needs ~3 sightings to turn occupied, ~9 to clear (octomap's
+                                      # log-odds and clamping, not settable in MoveIt): at 1 Hz ~5 s and ~12 s, at
+                                      # ~4 Hz ~1.2 s and ~2-2.5 s (measured)
+  filtered_cloud_topic: /cameras/depth_cam/obstacles/filtered_cloud

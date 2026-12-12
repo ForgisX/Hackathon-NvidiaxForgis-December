@@ -1,0 +1,69 @@
+UFactory_850_2: its controller as it was BEFORE the firmware update of 2026-12-07.
+A LENT ROBOT, not ours: before giving it back, put its firmware and settings back as written here.
+
+Read on 2026-12-07 from the cell's Jetson with UFactory's Python SDK 1.18.12, getters only (nothing set, nothing moved).
+
+THE ROBOT
+  serial number          FX851001A42B0D   (model FX8510, device type 12, 6 axes)
+  control box            AC850002A40002
+  address                192.168.1.209
+
+THE FIRMWARE THE UPDATE CHANGES
+  controller firmware    v2.3.0           (version string: 6,12,FX8510,AC8500,v2.3.0)
+  UFactory Studio        2.3.0            (UFactory pairs the two: the same version)
+
+NOT CHANGED BY THE UPDATE (leave as is: UFactory updates joint firmware only through its support)
+  joints (servos) 1 to 6 5.0.7
+  tool board (TGPIO)     3.1.0
+
+ITS SETTINGS THEN (restore any the update resets; as the SDK reads them, mm and deg)
+  version (firmware): 6,12,FX8510,AC8500,v2.3.0
+  tcp_offset (mm, deg): [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  tcp_load (kg, centre of mass mm): [0.0, [0.0, 0.0, 0.0]]
+  gravity_direction: [-0.0, -0.0, -1.0]
+  world_offset: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  collision_sensitivity: 1
+  teach_sensitivity: 3
+  tcp_speed_limit: [0.10000000149011612, 1000.0]
+  tcp_acc_limit: [1.0, 50000.0]
+  joint_speed_limit: [0.05729578223448582, 180.00000500895632]
+  joint_acc_limit: [0.5729577823242186, 350.0772204747449]
+  tcp_jerk: 7000.0
+  joint_jerk: 11459.155902616465
+  reduced mode: (0, 0)
+  reduced states: (0, [0, [9999, -9999, 9999, -9999, 9999, -9999], 1000.0, 180.0, [-360.0, 360.0, -132.0, 132.0, -242.0, 3.5, -360.0, 360.0, -124.0, 124.0, -360.0, 360.0, 0.0, 0.0], 0, 1])
+  self_collision_params: [1, 0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]
+  network: static 192.168.1.209 (the robot's own; not changed by us)
+  Note: the tool offset and the payload were 0, though an OnRobot RG2-FT is mounted (not the owner's setting to keep
+  if they mounted it themselves: ask).
+
+WHY THE UPDATE
+  On v2.3.0 the real-time report (port 30000) gives the tool's orientation 1.7 deg off the controller's own (the SDK's
+  roll, pitch, yaw), with the tool pointing down and tilted 16 deg: the arm check's linear move ended 1.72 deg off
+  (cell_data/checks/UFactory_850_2-20261207-230714.md on the Jetson). UFactory_850_1, on firmware 2.6.201, reads
+  0.009 deg. Target of the update: v2.8.2 (UFactory's latest, with Studio 2.8.2).
+
+HOW TO PUT IT BACK TO v2.3.0
+  1. The packages, kept on the laptop (read-only) in ~/Desktop/ufactory-850-firmware/, checked by the version file
+     inside each and by their SHA-256:
+       006e0453a0b7ae42900bbdf628695189c13f878aee521ee5c8a41feb89e5cd80  v2.3.0/xarmcontroller-x86_64-2.3.0.tar.gz
+       685a40718366895716f72a90ca29b10b53b8b7908c5fae9576ea86b6dcb92810  v2.3.0/xarmstudio-x86_64-2.3.0.tar.gz
+     (the update's: v2.8.2/xarmcontroller-x86_64-2.8.2.tar.gz f9071d30..., v2.8.2/xarmstudio-x86_64-2.8.2.tar.gz
+     15a4e39e...). The controller package is a plain tar despite its .tar.gz name: install it as downloaded.
+     UFactory's own copy: https://drive.google.com/drive/folders/1__7KfdLiP0f7KjEl1BE-4yfjn_vFcOAY
+     (its version list: https://docs.releasenote.ufactory.cc/release_note/version_list.html, row 2.3.0 / 2.3.0).
+  2. UFactory Studio (http://192.168.1.209:18333 from a PC on 192.168.1.x): the firmware's offline installation
+     ([My Device] > [Check Update], or [Firmware] > [Offline Installation]): the controller package, then Studio's,
+     the same version (UFactory's guide: https://docs.ufactory.cc/support_articles/software/how-to-update-the-firmware-and-ufactory-studio-of-robotic-arm).
+     The controller restarts (2 to 3 minutes).
+  3. Check: the version reads v2.3.0 again (Studio, or the SDK's arm.version), and the settings above; set back any
+     that differ.
+  UFactory doesn't document going back to an older firmware; it publishes the v2.3.0 packages, and the offline
+  installation takes a package file. If Studio refused it: UFactory's support, with the serial numbers above.
+
+THE UPDATE (2026-12-07, by the user in UFactory Studio, the offline packages above)
+  controller firmware    v2.3.0 -> v2.8.2   (version string now: 6,12,FX8510,AC8500,v2.8.2)
+  UFactory Studio        2.3.0  -> 2.8.2
+  Read again after it: every other value above unchanged (serial numbers, joints 5.0.7, tool board 3.1.0, the
+  offsets, the limits, the reduced mode, the collision settings).
+  Port 30000's tool orientation against the SDK's: 0.003 deg (1.715 deg on v2.3.0).

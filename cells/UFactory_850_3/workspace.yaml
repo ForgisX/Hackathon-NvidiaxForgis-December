@@ -1,0 +1,9 @@
+# The UFactory_850_3 cell's workspace box: the tool point (TCP) stays inside it. The robot node refuses a straight-line
+# move (move_l, move_c) or a servo target outside it, and the servo stops if the tool leaves it; the camera
+# calibration needs it to start. Metres, in the robot's base frame (the tool's position as the pendant or the
+# robot's app shows it). Without min and max: no box (the cell behaves as without this file).
+# MEASURE: move the tool to the cell's corners and over the table, read its x, y and z there, and set min and max:
+# the lowest and the highest of each, kept clear of the table, the walls and the camera stands.
+measured: ""   # MEASURE: when, and by whom ("2026-12-10, <name>")
+min: null      # MEASURE: [x, y, z] in m, e.g. [-0.40, -0.60, 0.02]
+max: null      # MEASURE: [x, y, z] in m, e.g. [0.60, 0.60, 0.70]

@@ -1,0 +1,24 @@
+# The arm, as the skills and the calibration plan with it (cell_skills arm.py reads this file). Another robot: these
+# values, the SRDF (cell.srdf: the group named `group`, chain from the arm's base to tcp) and the other MoveIt configs
+# that name its joints (joint_limits.yaml, kinematics.yaml, ompl_planning.yaml, servo*.yaml). This one: a UR5e.
+
+group: arm                  # the SRDF's planning group: the arm from its base to the tcp (cell_description tool.xacro)
+
+# the group's joints, in the order the robot node publishes them on /robot/joint_states (a plan's joint goals, a
+# motion profile's joint_ranges_deg and plan_from use the same names)
+joints:
+  - shoulder_pan_joint
+  - shoulder_lift_joint
+  - elbow_joint
+  - wrist_1_joint
+  - wrist_2_joint
+  - wrist_3_joint
+
+# joints that turn without end (no position limits): kept within +-180 deg by every plan (MoveIt refuses to plan from
+# beyond), allowed to swing further than the others (they only spin the tool), a goal one turn away is the same goal
+continuous_joints: [wrist_3_joint]
+
+# the frame programs give poses in ("base": /robot/tcp_pose, Move's base_T_tcp), turned this much about z from
+# MoveIt's planning frame ("world", the model's root). UR: its pendant's "base" is base_link turned 180 deg; 0 for an arm
+# whose base frame is the model's root
+base_yaw_deg: 180

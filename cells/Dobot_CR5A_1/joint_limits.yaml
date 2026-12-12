@@ -1,0 +1,15 @@
+# The Dobot_CR5A_1 cell's joint ranges (rad), with the robot node's joint names. They narrow the robot's own ranges,
+# never widen them: move_j and servo targets outside are refused, and /robot/capabilities reports them
+# (cells/README.md, "The other files"). Until measured, they are the robot's own (below): the cell behaves as
+# without this file.
+# MEASURE: move the arm through the cell's work area, note each joint's range (with a margin, away from the
+# table, the walls and the camera stands), and set min_position / max_position in rad (the degrees in the
+# comment). Only the positions are read. A joint with has_position_limits: false keeps the robot's own range.
+measured: ""   # MEASURE: when, and by whom ("2026-12-10, <name>"), once the ranges below are this cell's
+joint_limits:
+  j1: {has_position_limits: true, min_position: -6.283185307179586, max_position: 6.283185307179586}  # -360.0 .. 360.0 deg: the Dobot CR5A's own
+  j2: {has_position_limits: true, min_position: -6.283185307179586, max_position: 6.283185307179586}  # -360.0 .. 360.0 deg: the Dobot CR5A's own
+  j3: {has_position_limits: true, min_position: -2.792526803190927, max_position: 2.792526803190927}  # -160.0 .. 160.0 deg: the Dobot CR5A's own
+  j4: {has_position_limits: true, min_position: -6.283185307179586, max_position: 6.283185307179586}  # -360.0 .. 360.0 deg: the Dobot CR5A's own
+  j5: {has_position_limits: true, min_position: -6.283185307179586, max_position: 6.283185307179586}  # -360.0 .. 360.0 deg: the Dobot CR5A's own
+  j6: {has_position_limits: true, min_position: -6.283185307179586, max_position: 6.283185307179586}  # -360.0 .. 360.0 deg: the Dobot CR5A's own

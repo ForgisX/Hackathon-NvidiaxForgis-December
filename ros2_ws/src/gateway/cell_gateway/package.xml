@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>cell_gateway</name>
+  <version>0.1.0</version>
+  <description>The teams' gateway: the cell's robot, gripper and cameras from a laptop over Wi-Fi (ZeroMQ, JSON, a
+    token per cell), for cell_api's client.</description>
+  <maintainer email="corentin.plumet@forgis.com">Corentin Plumet</maintainer>
+  <license>Proprietary</license>
+
+  <!-- pyzmq and cell_api (the wire protocol, shared with the teams' client) come from the uv environment
+       (pyproject.toml), not rosdep -->
+  <exec_depend>python3-opencv</exec_depend>  <!-- an image as a JPEG -->
+  <exec_depend>cell_profile</exec_depend>
+  <exec_depend>cell_skills</exec_depend>  <!-- Look: a camera's colour frame -->
+  <exec_depend>robot_sdk</exec_depend>  <!-- pose_msg -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>robot_interfaces</exec_depend>
+  <exec_depend>gripper_interfaces</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>recorder_interfaces</exec_depend>  <!-- record_start -->
+  <exec_depend>jog_interfaces</exec_depend>  <!-- jog_start -->
+  <exec_depend>trajectory_msgs</exec_depend>  <!-- a servo batch -->
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

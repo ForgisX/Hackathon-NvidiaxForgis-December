@@ -1,0 +1,36 @@
+# The third UFactory 850, driven through xarm-python-sdk by robot_sdk's ufactory backend (docs/robot/ufactory-850.md),
+# like UFactory_850_1. An 850 cell needs only this file: the arm plans its own motions, no MoveIt, no UR calibration.
+# What each key does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+# Its network: 192.168.16.x, a subnet of its own (2026-12-10). On one switch with Dobot_CR5A_1's
+# 192.168.15.x (the user): none of its addresses used here.
+jetson:                       # its first boot done (2026-12-10)
+  address: 192.168.16.30      # its wired port, set by tools/prepare_jetson.py; on the Wi-Fi: 192.168.252.29
+  user: corentinplumet        # CHECK: the user created at its first boot (every cell's Jetson has this one)
+robot:
+  type: uf850                 # the UFactory 850
+  ip: 192.168.16.10           # the control box, moved in UFactory Studio (port 18333) 2026-12-10; it came at
+                              # 192.168.1.201 (MAC 04:2b:58:15:12:01; ports 22, 502, 18333, 30000 to 30003; no ping)
+gripper:                      # a Weiss / SCHUNK WSG 50-110 (firmware 4.0.7, serial 00003908) on the flange: its
+  model: wsg50                # Ethernet through the arm (the flange's M8 to the base's RJ45, then the cell's switch),
+  host: 192.168.16.20         # GCL on port 1000 (docs/robot/wsg50-gripper.md); found and probed 2026-12-11
+cameras:                      # the cell's cameras (cells/README.md): the same model as UR3_1's cam1, its settings
+                              # too (measured there); found 2026-12-10 on the Jetson. Its Lucid PHX032S-C (262700017,
+                              # its cam2 until then) went to Dobot_CR5A_1 the same day (the user)
+  cam1:                       # a Basler acA1920-40uc, USB 3 in the Jetson (5 Gb/s; ur5e-demo's before); Basler's
+    id: "25310762"            # defaults: 20 fps
+    dataset: {fps: 15}        # the dataset rate, every camera's (a dataset runs at its slowest camera's rate): 15 fits
+                              # the 48 ms exposure cap, as on UR3_1
+depth_camera: false           # no RealSense in the cell
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.16.30           # the Jetson's wired address (jetson.address)
+    - 192.168.252.29          # its Wi-Fi address on DARE Campus Event (given by DHCP, 2026-12-10)
+  port: 5560

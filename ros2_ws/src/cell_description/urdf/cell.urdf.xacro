@@ -1,0 +1,139 @@
+<?xml version="1.0"?>
+<!--
+  The cell's robot model: the cell's UR arm + what is on its flange (the profile's tool.xacro: the gripper link and the
+  TCP frame) + the ros2_control instance of UR's driver. The cell: its profile folder, the xacro arg cell (default: the
+  environment's CELL, e.g. ~/cell/cells/UR3_1). One model for everything: the UR ros2_control runtime
+  (robot_control/launch/ur_control.launch.py passes it as description_file), MoveIt and robot_state_publisher
+  (cell_bringup).
+
+  Based on ur_robot_driver/urdf/ur.urdf.xacro (same arguments: UR's launch files call xacro with them), plus:
+  - <cell>/tool.xacro: the gripper link (its CAD for the look, simple shapes for collisions, its mass) and the tcp
+    link, the tool point MoveIt plans for. Mount a gripper: edit that file only.
+  - the arm: <cell>/cell.yaml's robot.type (UR's macro, meshes and nominal values for it) and this robot's factory
+    calibration (<cell>/ur_calibration.yaml, extracted from the controller with ur_calibration). The UR runtime passes
+    the same (robot_control/launch/ur_control.launch.py: UR's launch would otherwise use the type's nominal values).
+    Another UR: its type in cell.yaml and its calibration.
+-->
+<!-- fixed robot name (MoveIt's SRDF refers to it); $(arg name) here would be read before its declaration below -->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cell">
+
+  <!-- ROBOT MODEL, TO DEFINE -->
+  <xacro:arg name="name" default="ur"/>
+  <!-- ###################### -->
+
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  <xacro:include filename="$(find ur_robot_driver)/urdf/ur.ros2_control.xacro"/>
+  <xacro:include filename="$(find ur_description)/urdf/inc/ur_transmissions.xacro"/>
+
+  <!-- the cell's profile folder (cell.yaml, ur_calibration.yaml, tool.xacro): CELL's unless given -->
+  <xacro:arg name="cell" default="$(optenv CELL)"/>
+  <!-- the UR arm: the profile's robot.type and calibration, unless these arguments are given (UR's launch passes them,
+       from the same profile: robot_control ur_control.launch.py) -->
+  <xacro:property name="cell_yaml" value="${xacro.load_yaml('$(arg cell)/cell.yaml')}"/>
+  <xacro:arg name="ur_type" default=""/>
+  <xacro:property name="ur_type" value="${'$(arg ur_type)' or cell_yaml['robot']['type']}"/>
+  <!-- parameters (same names as ur_robot_driver/urdf/ur.urdf.xacro; empty: from the profile and the type's folder) -->
+  <xacro:arg name="tf_prefix" default=""/>
+  <xacro:arg name="joint_limit_params" default=""/>
+  <!-- the robot's factory calibration (extracted with ur_calibration): the profile's ur_calibration.yaml -->
+  <xacro:arg name="kinematics_params" default=""/>
+  <!-- ######################################################### -->
+  <xacro:arg name="physical_params" default=""/>
+  <xacro:arg name="visual_params" default=""/>
+  <xacro:property name="ur_config" value="$(find ur_description)/config/${ur_type}"/>
+  <xacro:property name="joint_limit_params" value="${'$(arg joint_limit_params)' or ur_config + '/joint_limits.yaml'}"/>
+  <xacro:property name="kinematics_params"
+                  value="${'$(arg kinematics_params)' or '$(arg cell)/ur_calibration.yaml'}"/>
+  <xacro:property name="physical_params" value="${'$(arg physical_params)' or ur_config + '/physical_parameters.yaml'}"/>
+  <xacro:property name="visual_params" value="${'$(arg visual_params)' or ur_config + '/visual_parameters.yaml'}"/>
+  <xacro:arg name="transmission_hw_interface" default=""/>
+  <xacro:arg name="safety_limits" default="false"/>
+  <xacro:arg name="safety_pos_margin" default="0.15"/>
+  <xacro:arg name="safety_k_position" default="20"/>
+  <!-- ros2_control related parameters -->
+  <xacro:arg name="headless_mode" default="false"/>
+  <xacro:arg name="robot_ip" default="0.0.0.0"/>
+  <xacro:arg name="script_filename" default=""/>
+  <xacro:arg name="output_recipe_filename" default=""/>
+  <!-- no input_recipe_filename: UR's launch passes its recipe of I/O fields, which an enabled fieldbus (EtherNet/IP)
+       holds, and the driver then refuses to start; config/rtde_input_recipe.txt has only fields the fieldbus leaves
+       free: one unused register and the tool's digital outputs (a gripper on the tool I/O: set_io pins 16/17) -->
+  <xacro:arg name="reverse_ip" default="0.0.0.0"/>
+  <xacro:arg name="script_command_port" default="50004"/>
+  <xacro:arg name="reverse_port" default="50001"/>
+  <xacro:arg name="script_sender_port" default="50002"/>
+  <xacro:arg name="trajectory_port" default="50003"/>
+  <!-- tool communication related parameters (e-series only) -->
+  <xacro:arg name="use_tool_communication" default="false"/>
+  <xacro:arg name="tool_voltage" default="0"/>
+  <xacro:arg name="tool_parity" default="0"/>
+  <xacro:arg name="tool_baud_rate" default="115200"/>
+  <xacro:arg name="tool_stop_bits" default="1"/>
+  <xacro:arg name="tool_rx_idle_chars" default="1.5"/>
+  <xacro:arg name="tool_tx_idle_chars" default="3.5"/>
+  <xacro:arg name="tool_device_name" default="/tmp/ttyUR"/>
+  <xacro:arg name="tool_tcp_port" default="54321"/>
+  <!-- simulation parameters -->
+  <xacro:arg name="use_mock_hardware" default="false"/>
+  <xacro:arg name="mock_sensor_commands" default="false"/>
+  <xacro:arg name="simulation_controllers" default=""/>
+  <xacro:arg name="initial_positions_file" default="$(find ur_description)/config/initial_positions.yaml"/>
+  <xacro:property name="initial_positions_file" default="$(arg initial_positions_file)"/>
+
+  <xacro:property name="prefix" value="$(arg tf_prefix)"/>
+
+  <link name="world"/>
+
+  <xacro:ur_robot
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    parent="world"
+    joint_limits_parameters_file="${joint_limit_params}"
+    kinematics_parameters_file="${kinematics_params}"
+    physical_parameters_file="${physical_params}"
+    visual_parameters_file="${visual_params}"
+    safety_limits="$(arg safety_limits)"
+    safety_pos_margin="$(arg safety_pos_margin)"
+    safety_k_position="$(arg safety_k_position)"
+    >
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:ur_robot>
+
+  <!-- on the flange: the gripper link and the TCP (the profile's tool.xacro) -->
+  <xacro:include filename="$(arg cell)/tool.xacro"/>
+
+  <!-- ros2 control instance (as in ur_robot_driver/urdf/ur.urdf.xacro) -->
+  <xacro:ur_ros2_control
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    kinematics_parameters_file="${kinematics_params}"
+    transmission_hw_interface="$(arg transmission_hw_interface)"
+    use_mock_hardware="$(arg use_mock_hardware)"
+    mock_sensor_commands="$(arg mock_sensor_commands)"
+    headless_mode="$(arg headless_mode)"
+    initial_positions="${xacro.load_yaml(initial_positions_file)}"
+    use_tool_communication="$(arg use_tool_communication)"
+    tool_voltage="$(arg tool_voltage)"
+    tool_parity="$(arg tool_parity)"
+    tool_baud_rate="$(arg tool_baud_rate)"
+    tool_stop_bits="$(arg tool_stop_bits)"
+    tool_rx_idle_chars="$(arg tool_rx_idle_chars)"
+    tool_tx_idle_chars="$(arg tool_tx_idle_chars)"
+    tool_device_name="$(arg tool_device_name)"
+    tool_tcp_port="$(arg tool_tcp_port)"
+    robot_ip="$(arg robot_ip)"
+    script_filename="$(arg script_filename)"
+    output_recipe_filename="$(arg output_recipe_filename)"
+    input_recipe_filename="$(find cell_description)/config/rtde_input_recipe.txt"
+    reverse_ip="$(arg reverse_ip)"
+    script_command_port="$(arg script_command_port)"
+    reverse_port="$(arg reverse_port)"
+    script_sender_port="$(arg script_sender_port)"
+    trajectory_port="$(arg trajectory_port)"
+    robot_receive_timeout="0.2"
+  />
+  <!-- robot_receive_timeout (s): how long the robot's program waits for the laptop's next command before it exits,
+       while no motion controller runs (UR's driver then sends idle commands with it: at its start, after a program
+       re-sent, before the passthrough controller is back). UR's default 0.04; 0.2 since 2026-11-04 (the UR5e's program
+       exited 0.16 s after a re-send): the passthrough and freedrive controllers' own commands carry 0.2 s already -->
+</robot>

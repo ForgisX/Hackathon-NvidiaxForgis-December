@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!--
+  The Dobot CR5A's model, for robot_state_publisher on a CR5A cell (cell_bringup cell.launch.py, cell_profile
+  MODELS): /robot_description, /tf from the robot node's /robot/joint_states, /tf_static.
+  DOBOT's own (DOBOT_6Axis_ROS2_V4 cra_description/urdf/cr5_robot.xacro, the CR A series' CR5: its lengths are the
+  CR5A's, 147, 427, 357, 141, 116, 105 mm; MIT, commit 7807ef8: its meshes in meshes/dobot/cr5a with DOBOT's
+  LICENSE, NOTICE), with:
+  - the joints named as the robot node names them, j1..j6 (robot_sdk dobot; DOBOT's are joint1..joint6);
+  - the frames every cell has: world, base (DOBOT's base_link: where the SDK gives the TCP; DOBOT's world 30 mm under
+    it is left out), tool0 (the flange: DOBOT's Link6) and tcp (tool.yaml's TCP: the flange without a cell);
+  - the speeds the robot node allows (robot_sdk dobot MODELS: 180 deg/s, the wrist 223); efforts unknown, 0 as
+    DOBOT's.
+  CHECK on the arm: the robot's own pose at a few joint positions against this model (check_arm's model row): DOBOT's
+  ROS driver draws this model from the controller's angles as they are, but the flange's turn is unchecked.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cell">
+
+  <xacro:property name="meshes" value="package://cell_description/meshes/dobot/cr5a"/>
+  <material name="cr5a_body">
+    <color rgba="0.792 0.820 0.933 1.0"/>
+  </material>
+
+  <xacro:macro name="cr5a_link" params="name mesh">
+    <link name="${name}">
+      <visual>
+        <geometry><mesh filename="${meshes}/${mesh}.stl"/></geometry>
+        <material name="cr5a_body"/>
+      </visual>
+      <collision>
+        <geometry><mesh filename="${meshes}/${mesh}.stl"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="cr5a_joint" params="name parent child xyz rpy lower upper velocity">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${lower}" upper="${upper}" effort="0" velocity="${velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <link name="world"/>
+  <joint name="world_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:cr5a_link name="base" mesh="base_link"/>
+  <xacro:cr5a_link name="Link1" mesh="link1"/>
+  <xacro:cr5a_link name="Link2" mesh="link2"/>
+  <xacro:cr5a_link name="Link3" mesh="link3"/>
+  <xacro:cr5a_link name="Link4" mesh="link4"/>
+  <xacro:cr5a_link name="Link5" mesh="link5"/>
+  <xacro:cr5a_link name="Link6" mesh="link6"/>
+
+  <xacro:cr5a_joint name="j1" parent="base" child="Link1" xyz="0 0 0.147" rpy="0 0 0"
+                    lower="-6.28" upper="6.28" velocity="3.142"/>
+  <xacro:cr5a_joint name="j2" parent="Link1" child="Link2" xyz="0 0 0" rpy="1.5708 1.5708 0"
+                    lower="-6.28" upper="6.28" velocity="3.142"/>
+  <xacro:cr5a_joint name="j3" parent="Link2" child="Link3" xyz="-0.427 -0.00034866 0" rpy="0 0 0"
+                    lower="-2.792" upper="2.792" velocity="3.142"/>
+  <xacro:cr5a_joint name="j4" parent="Link3" child="Link4" xyz="-0.357 0.00034866 0.141" rpy="0 0 -1.5708"
+                    lower="-6.28" upper="6.28" velocity="3.892"/>
+  <xacro:cr5a_joint name="j5" parent="Link4" child="Link5" xyz="0 -0.116 0" rpy="1.5708 0 0"
+                    lower="-6.28" upper="6.28" velocity="3.892"/>
+  <xacro:cr5a_joint name="j6" parent="Link5" child="Link6" xyz="0 0.105 0" rpy="-1.5708 0 0"
+                    lower="-6.28" upper="6.28" velocity="3.892"/>
+
+  <link name="tool0"/>
+  <joint name="tool0_joint" type="fixed">
+    <parent link="Link6"/>
+    <child link="tool0"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <!-- the tool point: the cell's tool.yaml (tcp: xyz m, rpy rad from the flange), as the URs' tool.xacro reads it;
+       without a cell (cell:=<its folder>, cell_bringup passes it), the flange -->
+  <xacro:arg name="cell" default=""/>
+  <link name="tcp"/>
+  <xacro:if value="${'$(arg cell)' == ''}">
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+  <xacro:unless value="${'$(arg cell)' == ''}">
+    <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+    <joint name="tcp_joint" type="fixed">
+      <parent link="tool0"/>
+      <child link="tcp"/>
+      <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+    </joint>
+  </xacro:unless>
+</robot>

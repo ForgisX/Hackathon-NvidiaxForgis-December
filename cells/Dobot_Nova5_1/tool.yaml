@@ -1,0 +1,16 @@
+# What is on the Dobot_Nova5_1's flange: its tool point (TCP) and its payload, as measured. The robot node sends the
+# payload and the TCP to the controller at every start (its freedrive and collision detection use the payload, its
+# poses and moves the TCP), replacing what DobotStudio Pro has, and the robot's model
+# (cell_description) reads the same TCP: this file is the only place a tool point is set. Its log says what it set, or
+# what the robot refused.
+# A 0 kg payload with a gripper in cell.yaml is the placeholder: its payload isn't sent (the controller's own kept; the TCP is sent
+# all the same; prepare_jetson's report says so) until it's filled in.
+# MEASURE: the TCP with a ruler from the flange's face (the fingertips' ends, closed); the mass on a scale (or the
+# datasheet's plus the coupling); the centre of mass from the datasheet.
+measured: "2026-12-11: TCP z by ruler, flange face to the fingertips' ends, closed"
+tcp:           # from the flange (tool0): m, and rad (roll, pitch, yaw; 0 0 0: no turn, as the pendant's 0 0 0)
+  xyz: [0.0, 0.0, 0.172]
+  rpy: [0.0, 0.0, 0.0]
+payload:
+  mass: 1.07      # kg: Robotiq's manual (Hand-E, its coupling included)
+  cog: [0.0, 0.0, 0.069]   # ESTIMATE (2026-12-11): on the flange axis, ~40 % of the TCP's height; no datasheet value

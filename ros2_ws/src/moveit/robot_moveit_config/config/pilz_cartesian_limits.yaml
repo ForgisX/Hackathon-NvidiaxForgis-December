@@ -1,0 +1,12 @@
+# Cartesian limits of the Pilz planner (LIN, CIRC): the tool point's speed along straight lines and arcs. A request's
+# velocity / acceleration scaling factor (0..1) scales them (a motion profile's, or PlanningClient.speeds: 1 m/s x
+# the factor), then the robot's speed slider. The UR5e's tool speed: 1 m/s (2026-11-07; its safety limit is 1.5 m/s).
+# The joints' limits (joint_limits.yaml) hold along the line too: Pilz refuses a line that needs more.
+
+# TO DEFINE #
+
+cartesian_limits:
+  max_trans_vel: 1.0      # m/s, tool point speed
+  max_trans_acc: 2.0      # m/s^2
+  max_trans_dec: -2.0     # m/s^2 (negative: deceleration)
+  max_rot_vel: 3.1416     # rad/s, tool rotation speed

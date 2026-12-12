@@ -1,0 +1,8 @@
+# One batch of timed joint targets for the servo (/robot/servo_trajectory): each point's
+# positions in the capabilities' joint_names order (trajectory.joint_names empty, or those names in that order),
+# reached at header.stamp + its time_from_start, on the Jetson's clock (stamp zero: from the batch's arrival). It
+# replaces the rest of the running batch; refused (the running one kept) with the reason.
+trajectory_msgs/JointTrajectory trajectory
+---
+bool success
+string message

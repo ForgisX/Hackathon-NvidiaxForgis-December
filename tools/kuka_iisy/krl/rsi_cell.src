@@ -1,0 +1,206 @@
+&ACCESS RV
+&PARAM TemplateName = Module
+&PARAM TemplateProvider = iiQKA.UI
+DEF rsi_cell( )
+  ; =============================================
+  ; The cell's RSI program for the KUKA LBR iisy (KUKA_iisy_1), beside
+  ; KUKA's rsi_joint_pos, which stays as it is. Same context, same
+  ; driver (kuka_rsi_driver, rsi_only). Derived from KUKA's rsi_joint_pos
+  ; (Copyright 2025 KUKA Hungaria Kft., Apache License 2.0).
+  ;
+  ; What differs from rsi_joint_pos:
+  ; - it selects tool 2 itself (the safety controller trips with tool 1);
+  ; - it does not run to END when a driver ends its session: it loops.
+  ;   One RSI session per round, each on a freshly loaded context and
+  ;   switched off and unloaded at its end, then HALT. One Start begins
+  ;   the next session;
+  ; - an RSI call that fails never leads on to RSI_PROCESS_ON: the round
+  ;   is given up, RSI switched off and unloaded, HALT, and Start begins
+  ;   again at the top of the loop.
+  ;
+  ; Why a fresh context for every session: the axis corrections (AK) are
+  ; relative to the pose where RSI_PROCESS_ON started, and a driver takes
+  ; the first pose it receives as its zero. A second driver on a session
+  ; that has already moved would command a jump back to that session's
+  ; start. So RSI is never left on, and never reused, between two drivers.
+  ;
+  ; CELL_STEP after a round:
+  ;   0  the session ran and ended
+  ;   1  the context is still loaded after RSI_UNLOADALL
+  ;   2  RSI_LOAD
+  ;   3  the AxisCorr limits (RSI_SETPARAMETER)
+  ;   4  RSI_ACTIVATE
+  ;   5  RSI_PROCESS_ON
+  ;   6  RSI_PROCESS_OFF after the session
+  ; CELL_RET is that call's return value.
+  ;
+  ; In the repository: tools/kuka_iisy/krl/, docs/robot/kuka-iisy.md
+  ; Header and INI: iiQKA.UI's module template (its two SPTP HOME moves removed)
+  ; =============================================
+
+  ; Declaration of KRL variables
+  DECL INT ret          ; Return value for RSI commands
+  DECL INT lim          ; Sum of the limits' return values (each 0 or negative)
+  DECL BOOL ctx_loaded  ; The context is loaded
+  DECL BOOL cell_ok     ; This round's RSI calls all answered RsiOk so far
+  DECL INT CELL_STEP     ; 0 = the last session ran and ended; else the step that failed (above)
+  DECL INT CELL_RET      ; that step's answer (an RSI return value)
+  DECL INT CELL_SESSIONS ; RSI sessions started since the program was selected
+  DECL CHAR CELL_CONTEXT[64]
+  DECL CHAR CELL_AXISCORR[64]
+
+;FOLD INI;%{PE}
+  ;FOLD BASISTECH INI
+    GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM ( )
+    INTERRUPT ON 3
+    BAS (#INITMOV,0 )
+  ;ENDFOLD (BASISTECH INI)
+  ;FOLD USER INI
+    ;Make your modifications here
+
+  ;ENDFOLD (USER INI)
+;ENDFOLD (INI)
+
+  ; The RSI context and its AxisCorr object: KUKA's, as deployed (rsi_joint_pos.rsix).
+  ; Declared here, not in a .dat: iiQKA.UI's editor shows a module's code only
+  CELL_CONTEXT[] = "rsi_joint_pos"
+  CELL_AXISCORR[] = "AxisCorr_1"
+  CELL_STEP = 0
+  CELL_RET = 0
+  CELL_SESSIONS = 0
+
+  ; Tool 2 and its load, for the motion and for the safety controller
+  $TOOL = TOOL_DATA[2]
+  $LOAD = LOAD_DATA[2]
+  $ACT_TOOL = 2
+
+  ; RSI off and nothing loaded before the first motion, whatever a run
+  ; before this one left (RsiNotRunning is the usual answer)
+  ret = RSI_PROCESS_OFF()
+  ret = RSI_UNLOADALL()
+
+  ; Move to start position (BCO; the arm does not move)
+  PTP $AXIS_ACT_MEAS
+
+  LOOP
+    cell_ok = TRUE
+    CELL_STEP = 0
+    CELL_RET = RSIOK
+
+    ; Step 1: nothing left of a session before this one, every round:
+    ; RSI off (RsiNotRunning is the usual answer), every context
+    ; unloaded, then checked. ctx_loaded starts TRUE: if RSI_ISLOADED
+    ; does not write it, the round is given up
+    ret = RSI_PROCESS_OFF()
+    ret = RSI_UNLOADALL()
+    ctx_loaded = TRUE
+    ret = RSI_ISLOADED(ctx_loaded, CELL_CONTEXT[])
+    IF (ret <> RSIOK) OR ctx_loaded THEN
+      cell_ok = FALSE
+      CELL_STEP = 1
+      CELL_RET = ret
+    ENDIF
+
+    ; Step 2: create the RSI context, fresh
+    IF cell_ok THEN
+      ret = RSI_LOAD(CELL_CONTEXT[])
+      IF (ret <> RSIOK) THEN
+        cell_ok = FALSE
+        CELL_STEP = 2
+        CELL_RET = ret
+      ENDIF
+    ENDIF
+
+    ; Step 3: the AxisCorr limits, relative to this pose, out to the
+    ; software limit switches (as KUKA's ROS_SetAxisCorrLimits, with the
+    ; return values checked)
+    IF cell_ok THEN
+      lim = 0
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "LowerLimA1", $SOFTN_END[1] - $AXIS_ACT_MEAS.A1)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "UpperLimA1", $SOFTP_END[1] - $AXIS_ACT_MEAS.A1)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "LowerLimA2", $SOFTN_END[2] - $AXIS_ACT_MEAS.A2)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "UpperLimA2", $SOFTP_END[2] - $AXIS_ACT_MEAS.A2)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "LowerLimA3", $SOFTN_END[3] - $AXIS_ACT_MEAS.A3)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "UpperLimA3", $SOFTP_END[3] - $AXIS_ACT_MEAS.A3)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "LowerLimA4", $SOFTN_END[4] - $AXIS_ACT_MEAS.A4)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "UpperLimA4", $SOFTP_END[4] - $AXIS_ACT_MEAS.A4)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "LowerLimA5", $SOFTN_END[5] - $AXIS_ACT_MEAS.A5)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "UpperLimA5", $SOFTP_END[5] - $AXIS_ACT_MEAS.A5)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "LowerLimA6", $SOFTN_END[6] - $AXIS_ACT_MEAS.A6)
+      lim = lim + ret
+      ret = RSI_SETPARAMETER(CELL_CONTEXT[], CELL_AXISCORR[], "UpperLimA6", $SOFTP_END[6] - $AXIS_ACT_MEAS.A6)
+      lim = lim + ret
+      IF (lim <> RSIOK) THEN
+        cell_ok = FALSE
+        CELL_STEP = 3
+        CELL_RET = lim
+      ENDIF
+    ENDIF
+
+    ; Step 4: activate the RSI context
+    IF cell_ok THEN
+      ret = RSI_ACTIVATE(CELL_CONTEXT[])
+      IF (ret <> RSIOK) THEN
+        cell_ok = FALSE
+        CELL_STEP = 4
+        CELL_RET = ret
+      ENDIF
+    ENDIF
+
+    ; Step 5: start RSI execution
+    IF cell_ok THEN
+      ret = RSI_PROCESS_ON(#ABSOLUTE)
+      IF (ret <> RSIOK) THEN
+        cell_ok = FALSE
+        CELL_STEP = 5
+        CELL_RET = ret
+      ENDIF
+    ENDIF
+
+    IF cell_ok THEN
+      CELL_SESSIONS = CELL_SESSIONS + 1
+
+      ; Sensor guided movement: until the driver sends Stop
+      RSI_MOVECORR()
+
+      ; Step 6: turn off RSI
+      ret = RSI_PROCESS_OFF()
+      IF (ret <> RSIOK) THEN
+        cell_ok = FALSE
+        CELL_STEP = 6
+        CELL_RET = ret
+      ENDIF
+    ELSE
+      ; A step failed: RSI off, whatever state it reached
+      ret = RSI_PROCESS_OFF()
+    ENDIF
+
+    ; No context outlives its session
+    ret = RSI_UNLOADALL()
+
+    ; The arm at rest, then the program's position put at the arm's
+    WAIT SEC 0.2
+    PTP $AXIS_ACT_MEAS
+
+    IF cell_ok THEN
+      ; The session ended and RSI is off. Start begins the next session,
+      ; once the cell waits for the robot
+      HALT
+    ELSE
+      ; RSI did not start, or did not switch off: CELL_STEP and CELL_RET
+      ; say where. RSI is off and unloaded. Start tries again from the top
+      HALT
+    ENDIF
+  ENDLOOP
+
+END

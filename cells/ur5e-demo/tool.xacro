@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<!--
+  What is mounted on the flange: the ONLY file to edit when a gripper (or any tool) goes on the robot.
+  Included by cell_description's urdf/cell.urdf.xacro (from the cell's profile, CELL); ${prefix} is its tf_prefix. Frames: tool0 = the flange, z out of the flange.
+
+  Two links, always there (MoveIt, the SRDF and the skills use their names):
+  - gripper: the tool's body. Bare flange: no shape, no mass.
+  - tcp: the tool point, the frame MoveIt plans for (cell_skills planning_client TIP). Bare flange: on tool0.
+
+  The robot node compares them with the pendant once a second (robot_system tool_check.py): set the same TCP and
+  payload there (Installation -> General -> TCP / Payload), or it reports which is off.
+
+  To mount a gripper (from its CAD):
+  1. Export its STL (binary, mm) into cell_description's meshes/gripper/ (or meshes/grippers/<model>/): visual.stl (the look, any detail) and collision.stl (a convex
+     hull, few triangles: MoveIt checks it on every pose it plans), in the gripper's frame (z = 0 its face on the
+     flange, z its axis). Simple boxes or cylinders instead of collision.stl work too.
+  2. Fill in the properties below: where the gripper sits on the flange, its TCP, its mass.
+  3. Uncomment the visual / collision / inertial blocks.
+  4. Rebuild (cell_description) and check it in Foxglove or RViz: the model, the tcp frame at the fingertips.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <!-- m, rad, kg -->
+  <xacro:property name="gripper_xyz" value="0 0 0"/>    <!-- the gripper's face on the flange (an adapter plate: its thickness in z) -->
+  <xacro:property name="gripper_rpy" value="0 0 0"/>    <!-- turned about the tool axis: "0 0 ${radians(90)}" -->
+  <xacro:property name="tcp_xyz" value="0 0 0"/>        <!-- the TCP in tool0 (e.g. "0 0 0.150": 150 mm along the tool axis) -->
+  <xacro:property name="tcp_rpy" value="0 0 0"/>
+
+  <joint name="${prefix}gripper_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}gripper"/>
+    <origin xyz="${gripper_xyz}" rpy="${gripper_rpy}"/>
+  </joint>
+  <link name="${prefix}gripper">
+    <!--
+    <visual>
+      <geometry>
+        <mesh filename="package://cell_description/meshes/gripper/visual.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="gripper">
+        <color rgba="0.6 0.6 0.65 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://cell_description/meshes/gripper/collision.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.05" rpy="0 0 0"/>   (its centre of gravity, in the gripper's frame)
+      <mass value="1.0"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+    </inertial>
+    -->
+  </link>
+
+  <joint name="${prefix}tcp_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}tcp"/>
+    <origin xyz="${tcp_xyz}" rpy="${tcp_rpy}"/>
+  </joint>
+  <link name="${prefix}tcp"/>
+</robot>

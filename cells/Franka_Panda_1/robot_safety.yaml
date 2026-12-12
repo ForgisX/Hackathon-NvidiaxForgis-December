@@ -1,0 +1,9 @@
+# The Franka_Panda_1 robot's own safety settings, as set on it (Desk). They hold whatever the software does; the
+# software's limits (joint_limits.yaml, workspace.yaml) sit inside them. No code reads this file: it records what
+# was set, so the cell's owner can check it and a change during the event is easy to spot. Fill in each value as
+# Desk shows it (null / "": not set there).
+set_on_robot: ""   # FILL IN: when, and by whom ("2026-12-10, <name>")
+signed_off: ""     # FILL IN: when, and by whom, once the cell's owner checked every value below
+panda:
+  collision_thresholds: ""      # the contact and collision thresholds the arm runs with, if changed from the defaults
+  end_effector: ""              # the end-effector settings in Desk, if set (its mass, the flange to the TCP): the same as tool.yaml's

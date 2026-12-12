@@ -1,0 +1,10 @@
+# The RealSense D455's own frames, from its factory calibration (a constant of the camera, per serial):
+# depth_cam_link -> depth_cam_color_optical_frame, as Intel's driver publishes it while the colour stream is on.
+# depth_camera_pose needs it to place the camera body from the colour camera's calibration; the colour stream is off
+# by default (depth_camera.launch.py color:=false: on the Baslers' USB hub it broke the depth stream), and then the
+# driver doesn't publish it. Read from the driver with colour on for 8 s, 2026-10-17. Another camera: read it the same
+# way (ros2 param set /cameras/depth_cam enable_color true; tf2_echo depth_cam_link depth_cam_color_optical_frame).
+"408222301147":
+  depth_cam_color_optical_frame:
+    translation: [-0.0002620072045829147, -0.05914292484521866, 2.048811802524142e-05]
+    quaternion_xyzw: [-0.4998780557316517, 0.4996081178154282, -0.4988066299161112, 0.5017027047591041]

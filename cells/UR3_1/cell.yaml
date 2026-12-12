@@ -1,0 +1,60 @@
+# The first hackathon cell: a UR3 (CB3, PolyScope 3.15). Its Hand-E and three cameras (2026-12-07: git history)
+# replaced 2026-12-10 by a Damiao gripper through the gripper hub (J13), a USB webcam in the Jetson and the GigE Basler
+# a2A2840-14gcPRO on the switch with the robot, the Jetson and J13. What each key does and where to find its value:
+# cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+jetson:                       # an Orin Nano (2026-12-10; UR3_1's Jetson before, at .20, is UR5e_1's)
+  address: 192.168.0.30       # its wired port (enP8p1s0), set by tools/prepare_jetson.py UR3_1; on the Wi-Fi:
+                              # 192.168.252.40
+  user: corentinplumet        # the user created at its first boot
+robot:
+  type: ur3                   # FILL IN: UR's model name, on the robot's label: ur3, ur5, ur10 (CB3), ur3e, ur5e, ...
+  ip: 192.168.0.69            # FILL IN: the control box (CB3 pendant: Setup Robot > Network)
+  rtde_frequency_hz: 125      # CHECK: CB3 125 at most; e-Series up to 500
+  backend: ur_rtde            # FILL IN: ur_rtde (the robot node drives the arm: the teams' gateway needs it) or
+                              # passthrough (UR's runtime + MoveIt: the camera calibration); the cell's launch, at boot too
+  # state_rate_hz: 125       # CHECK: /robot/state's rate (default 125, at most rtde_frequency_hz)
+  # outputs: {valve: 0}       # FILL IN: the digital outputs programs may set (set_output), name: output 0..7
+gripper:                      # a Damiao gripper (cells/README.md, damiao): its cable on the gripper hub's (J13's)
+  model: damiao               # SavvyCAN CAN1, reached through J13's tunnel UR3_1 (CAN1's port, 20001)
+  hub: 192.168.0.13           # J13 on this subnet (its second address; not .20: UR5e_1's Jetson's on 192.168.0.x);
+  hub_port: 20001             # prepare_jetson sets up this Jetson's end
+  settings:
+    rate_hz: 100              # every command crosses the network: 100 Hz, as the bench's tunnel test
+cameras:                      # the cell's cameras (cells/README.md)
+  cam1:                       # a Generic USB Camera (USB 2), in the Jetson, UVC
+    driver: uvc               # uvc_settings' defaults: 1280 x 720 in MJPG
+    id: "200901010001"        # its USB serial, in /dev/v4l/by-id/
+    dataset:
+      fps: 15                 # the dataset rate, cam2's (a dataset runs at its slowest camera's rate)
+  cam2:                       # the a2A2840-14gcPRO, GigE, 192.168.0.184; its settings as before
+    id: "40293820"
+    settings:
+      AcquisitionFrameRate: 4.0   # CHECK: 4 fps was 3 x 8 MP on one 1 Gb port; alone on it now
+      GevSCPSPacketSize: 8192     # GigE only: jumbo frames, the Jetson's MTU 9000
+      DeviceLinkThroughputLimitMode: "On"
+      DeviceLinkThroughputLimit: 35000000   # bytes/s: room left on the port for the robot's state and servo
+    dataset:                  # measured on the camera (2026-12-07): no scaling, binning nor decimation on this
+      fps: 15                 # model, only a crop; its rate set by its link limit (89 % of it gets through)
+      settings:               # a centred 4:3 crop, 79 % of the width: 14.2 fps at a 60 MB/s limit, so 63 for 15
+        Width: 2240
+        Height: 1680
+        OffsetX: 308
+        OffsetY: 584
+        DeviceLinkThroughputLimit: 63000000
+camera_settings: {}           # every camera of the cell, before each camera's own (two models: none shared)
+depth_camera: false           # FILL IN: true if a RealSense D455 is in the cell
+video:
+  encoder: auto               # CHECK: auto picks what the machine has (an Orin Nano: x264 on the CPU)
+  scale: 0.5                  # CHECK: the live view's size, a fraction of the camera's (0.5: 1420 x 1420)
+# the workspace box: workspace.yaml (each safety and measured value in its own file: cells/README.md)
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson, never in the repo (cells/README.md)
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.0.30            # the Jetson's wired address (jetson.address)
+    - 192.168.252.40          # its Wi-Fi address on DARE Campus Event (given by DHCP, 2026-12-10)
+  port: 5560

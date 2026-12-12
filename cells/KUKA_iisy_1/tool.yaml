@@ -1,0 +1,13 @@
+# What is on the KUKA_iisy_1's flange: its tool point (TCP) and its payload, as measured. Nothing here is sent to
+# the controller: its tool and load are the pendant's (tool 2, which rsi_cell selects: docs/robot/kuka-iisy.md).
+# The robot node uses the tool point only: RSI gives joints, so the tool's pose (/robot/state) and the workspace
+# check are computed from KUKA's model of the arm and this TCP (0 0 0: the flange).
+# MEASURE: the TCP with a ruler from the flange's face (the fingertips' ends, closed); the mass on a scale (or the
+# datasheet's plus the coupling); the centre of mass from the datasheet. Set the same load on the pendant's tool 2.
+measured: "2026-12-11: TCP z by ruler, flange face to the fingertips' ends, closed"
+tcp:           # from the flange (tool0): m, and rad (roll, pitch, yaw; 0 0 0: no turn)
+  xyz: [0.0, 0.0, 0.235]
+  rpy: [0.0, 0.0, 0.0]
+payload:
+  mass: 0.8      # kg: the CTAG2F90-D's datasheet (its self-weight), its adapter not included
+  cog: [0.0, 0.0, 0.094]   # ESTIMATE (2026-12-11): on the flange axis, ~40 % of the TCP's height; no datasheet value

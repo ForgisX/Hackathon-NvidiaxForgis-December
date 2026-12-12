@@ -1,0 +1,66 @@
+# The Franka Emika Panda, driven through its bridge (robot_sdk/franka/bridge.py, panda-py on a PC beside the arm) by
+# robot_sdk's Franka backend (docs/robot/franka-panda.md). A Panda cell needs only this file: no MoveIt, no UR
+# calibration. What each key does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+# Two networks (the user, 2026-12-11): the Panda alone on the bridge PC's own cable
+# (172.16.0.x: libfranka's 1 kHz loop), and the cell's network, 192.168.2.x on the cell's own switch (a Mercusys GP:
+# gigabit, PoE for the GigE cameras): the cameras .21 and up, the Jetson .30, a laptop .50, the bridge PC's second
+# port .100. The Jetson reaches the bridge PC only: the arm through the bridge, the Franka Hand through its relay.
+jetson:                       # a Jetson Orin Nano, its first boot done (2026-12-10)
+  address: 192.168.2.30       # its wired port, set by tools/prepare_jetson.py; on the Wi-Fi: 192.168.252.30
+  user: corentinplumet        # the user created at its first boot (every cell's Jetson has this one)
+robot:
+  type: panda                 # the Franka Emika Panda (FER), system 3.x: libfranka 0.7.1 (seen 2026-12-07)
+  ip: 172.16.0.2              # Desk's address on the bridge PC's own cable, the bridge's only: set in Desk
+                              # 192.168.2.2 until 2026-12-11
+  bridge: 192.168.2.100       # CHECK: the bridge PC's second port, on the cell's network (the ThinkPad P16v,
+                              # 2026-12-11); 127.0.0.1 while the robot node runs on the bridge PC itself
+gripper:
+  model: franka_hand          # the Franka Hand, attached 2026-12-09 (gripper protocol 2): through the bridge's relay
+                              # (robot.bridge, port 47003) to the controller's port 1338
+cameras:                      # two GigE cameras on the cell's switch (PoE), found 2026-12-10 from the Jetson:
+                              # the same models as UR3_1's cam2 and cam3, sharing the Jetson's
+                              # one 1 Gb port as there, so their settings are UR3_1's (measured there, 2026-12-07)
+  cam1:                       # a Basler a2A2840-14gcPRO, GigE, at 192.168.2.21 (stored on the camera 2026-12-10; it
+    id: "40293819"            # was 192.168.0.183, one of UR3_1's first three); Basler through pylon
+    settings:
+      AcquisitionFrameRate: 4.0   # CHECK: as UR3_1's cam2
+      GevSCPSPacketSize: 8192     # GigE only: jumbo frames, the Jetson's MTU 9000
+      DeviceLinkThroughputLimitMode: "On"
+      DeviceLinkThroughputLimit: 35000000   # bytes/s: room left on the port for the Lucid and the robot's state
+    dataset:                  # UR3_1's cam2: no scaling, binning nor decimation on this model, only a crop
+      fps: 5                  # UR3_1's: 15; lowered 2026-12-10 with cam2's (the Jetson's load)
+      settings:               # a centred 4:3 crop, 79 % of the width: 15 fps at a 63 MB/s link limit
+        Width: 2240
+        Height: 1680
+        OffsetX: 308
+        OffsetY: 584
+        DeviceLinkThroughputLimit: 63000000
+  cam2:                       # a Lucid PHX032S-C, GigE, at 192.168.2.22 (stored on the camera 2026-12-10; it was
+    driver: aravis            # 192.168.13.10/16), through Aravis; aravis_settings' defaults (camera_system
+    id: "262700016"           # config/cameras.yaml), then these
+    settings:
+      AcquisitionFrameRate: 5     # full size (2048 x 1536) at 5 fps, ~16 MB/s (UR3_1's cam3: 10 fps; lowered
+                                  # 2026-12-10 for the Jetson's load: its port dropped ~6% of incoming packets)
+      DeviceLinkThroughputLimitMode: "On"  # its full frames spread out, not in bursts at the port's speed
+      DeviceLinkThroughputLimit: 40000000
+      ExposureAutoLimitAuto: "Off"         # its auto exposure capped at 48 ms, as the Basler's (a moving arm
+      ExposureAutoUpperLimit: 48000.0      # blurred at the frame period)
+    dataset:
+      fps: 5                      # UR3_1's: 15; lowered 2026-12-10 (the Jetson's load)
+      settings:                   # 1024 x 768, as UR3_1's Lucid
+        BinningHorizontal: 2
+        BinningVertical: 2
+depth_camera: false           # FILL IN: true if a RealSense D455 is in the cell
+recording:                    # the teams' demonstrations (docs/recording.md): to gs://hackathon-nvidia/<cell>/;
+  store:                      # the cell's key in ~/cell_data/gcs_key.json on the Jetson (mode 600, docs/commands.md
+    kind: gcs                 # section 7); without it the episodes wait on the Jetson
+    bucket: hackathon-nvidia
+  max_episode_s: 600          # an episode stops itself after this, kept (the default)
+  min_free_gb: 10             # record_start refused with less free on the Jetson's disk (the default)
+gateway:                      # the teams' gateway; its token: ~/cell_data/gateway_token on the Jetson
+  bind:                       # the team's laptop on either network; never 0.0.0.0
+    - 192.168.2.30            # the Jetson's wired address (jetson.address)
+    - 192.168.252.30          # its Wi-Fi address on the event's network (given by DHCP, 2026-12-10)
+  port: 5560

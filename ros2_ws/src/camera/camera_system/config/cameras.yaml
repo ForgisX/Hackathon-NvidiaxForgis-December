@@ -1,0 +1,83 @@
+# Every camera node's parameters, and each driver's default settings (camera_settings: Basler's, through pylon;
+# aravis_settings: the others'). Which cameras (name: serial, or the long form), a cell's settings for all its cameras
+# and each camera's own on top of these (a model's features, its frame rate, its network): the cell's profile, cell.yaml
+# cameras and camera_settings (cells/README.md). One node per camera, named after it (/cameras/cam3):
+# launch/cameras.launch.py starts one for each camera of cell.yaml. Where each is: its calibration (the profile's
+# calibration/, mount fixed or tool), published in TF.
+/**:                         # every node of the launch files that load this file: each camera's
+  ros__parameters:
+    max_age_s: 0.375                                       # get_snapshot rejects frames older than this: at least
+                                                           # 1.5 frame intervals of the slowest cell (UR3_1's
+                                                           # 4 fps), its latest frame being up to one interval old
+    stall_s: 5.0                                           # no frame for this long: the node stops, and restarts
+
+
+    # Camera settings, written to EVERY camera each time the node starts (nothing is saved on the cameras).
+    # Each camera first loads its "Default" user set, then gets camera_settings IN THE ORDER BELOW
+    # (order matters: an "Enable" before its value, Auto modes before their limits).
+    # Names are GenICam feature names, as shown by tools/camerainfo.py and Pylon Viewer.
+    # A setting that doesn't exist, can't be written or is out of range stops the node with an error.
+    camera_settings:
+      PixelFormat: "BayerRG8"                 # raw Bayer, 1 byte/pixel (least USB bandwidth)
+
+      # Auto exposure / gain: lengthen exposure first, raise gain only once exposure is capped.
+      ExposureAuto: "Continuous"
+      GainAuto: "Continuous"
+      AutoFunctionProfile: "MinimizeGain"
+      AutoExposureTimeUpperLimit: 48000.0     # us; < 50000 us (1/20 s) so the cameras hold 20 fps (50000 -> 19.9 fps)
+      AutoGainUpperLimit: 24.0                # dB; higher = brighter but noisier in low light
+      AutoTargetBrightness: 0.45              # 0..1; target image brightness for the auto functions
+
+      Gamma: 1.0                              # 1 = no change; < 1 brightens dark areas (and their noise)
+
+      # Frame rate: 20 fps, the stream's rate (every camera frame is streamed).
+      AcquisitionFrameRateEnable: true
+      AcquisitionFrameRate: 20.0
+
+    # The defaults of a camera opened through Aravis (cell.yaml cameras.<name>.driver: aravis: the Lucid), in place of
+    # camera_settings above (Basler's own features): GenICam's standard names only, which any such camera has. Its
+    # model's own features go in its cell.yaml settings.
+    aravis_settings:
+      PixelFormat: "BayerRG8"
+      ExposureAuto: "Continuous"
+      GainAuto: "Continuous"
+      AcquisitionFrameRateEnable: true
+      AcquisitionFrameRate: 20.0
+
+    # The defaults of a USB webcam (cell.yaml cameras.<name>.driver: uvc: the Redeagle 2K), in place of
+    # camera_settings: its capture's format (a size it offers in MJPG, v4l2-ctl --list-formats-ext) and its auto
+    # modes. Its other controls go by their V4L2 names in snake case (focus_absolute, sharpness) in its cell.yaml
+    # settings. 1280 x 720: each MJPG frame is decoded on the CPU (the Orin Nano has no JPEG decoder OpenCV uses).
+    uvc_settings:
+      Width: 1280
+      Height: 720
+      AcquisitionFrameRate: 30.0
+      ExposureAuto: "Continuous"
+      BalanceWhiteAuto: "Continuous"
+
+    # The defaults of a ZED 2i (cell.yaml cameras.<name>.driver: zed), in place of camera_settings: one eye's size
+    # (1280 x 720 up to 60 fps, 1920 x 1080 up to 30, 2208 x 1242 at 15, 672 x 376 up to 100) and its rate. No
+    # ExposureAuto: the ZED's exposure isn't a UVC control (it runs auto in the camera). Its other controls by their
+    # V4L2 names (brightness, saturation, sharpness) in its cell.yaml settings.
+    zed_settings:
+      Width: 1280
+      Height: 720
+      AcquisitionFrameRate: 30.0
+      BalanceWhiteAuto: "Continuous"
+
+    # Video stream of every camera: H.264, published on ROS topics and/or sent over RTMP to url. The encoder and the
+    # size: the cell's profile (cell.yaml video: encoder gpu = nvh264enc, cpu = x264enc; scale).
+    stream:
+      enabled: true
+      fps: 20                                 # used when no AcquisitionFrameRate is set (here or in cell.yaml):
+                                              # each new frame is pushed as it arrives (sets the encoder's frame rate
+                                              # and keyframe interval)
+      dataset_fps: 5                          # the live view's rate in dataset mode, at most (the JPEGs on
+                                              # /cameras/<name>/image carry every frame; H.264 on the Jetson's CPU
+                                              # is costly: the robot node starved beside it, 2026-12-07)
+      bitrate_kbps: 5000                      # per camera
+      url: ""                                 # RTMP destination, each camera sent as <url>/<name>; "" = none.
+                                              # Browser test page: "rtmp://127.0.0.1:1935/cameras" and
+                                              # start MediaMTX, open web/viewer.html
+      ros_topic: true                         # also publish the H.264 frames on /cameras/<name>/video
+                                              # (foxglove_msgs/CompressedVideo, e.g. for ros2 bag record)

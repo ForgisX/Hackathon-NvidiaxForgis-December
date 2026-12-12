@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<!--
+  What is on the UR12e's flange in the UR12e_1 cell: a Robotiq 2F-140 on Robotiq's coupling. Included by
+  cell_description's urdf/cell.urdf.xacro (from the cell's profile, CELL); ${prefix} is its tf_prefix. Frames: tool0 =
+  the flange, z out of the flange. Two links, always there (MoveIt, the SRDF and the skills use their names):
+  - gripper: the 2F-140's body and fingers (look, collisions, mass);
+  - tcp: the tool point, between the fingertips' ends, the frame MoveIt plans for.
+  The robot node compares them with the pendant once a second (robot_system tool_check.py): set the same TCP and
+  payload there (Installation > TCP Configuration, Payload), or it reports which is off. On 2026-12-08 the pendant had
+  no TCP (the flange) and a 1.2 kg payload, its centre 73 mm out: tool.yaml's payload is the pendant's.
+
+  Boxes and cylinders, no meshes (Robotiq's aren't in the repo): an envelope around the body and around the fingers
+  at every opening (their links swing out as they open), each grown by gripper_margin. TO MEASURE on the gripper
+  (a ruler from the flange's face): the coupling, the body's height, the fingertips' ends, the turn about the tool
+  axis. Robotiq's datasheet: 140 mm stroke, 1 kg (+ the coupling). The TCP (the fingertips' ends, closed) and the
+  payload are tool.yaml's: measure them there too, this file reads them (the shape below doesn't move the TCP).
+
+  The link's frame: z = 0 the 2F-140's base face (on the coupling), z its axis, x the fingers' closing direction.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <!-- the gripper drawn here, without meshes (tools/prepare_jetson's profile check: gripper.model's) -->
+  <xacro:property name="tool_gripper" value="robotiq_2f140"/>
+  <!-- m, rad, kg -->
+  <xacro:property name="gripper_margin" value="0.005"/>    <!-- added all around the envelopes -->
+  <xacro:property name="rq_mount" value="0.011"/>          <!-- the coupling: flange face to the base face, TO MEASURE -->
+  <xacro:property name="rq_yaw_deg" value="0"/>            <!-- about the tool axis: 0 = fingers close along tool0's x -->
+  <xacro:property name="rq_body_d" value="0.085"/>         <!-- the body: a cylinder this wide, TO MEASURE -->
+  <xacro:property name="rq_body_h" value="0.115"/>         <!--   this high from the base face, TO MEASURE -->
+  <xacro:property name="rq_tip_z" value="0.232"/>          <!-- base face to the fingertips' ends, closed: TO MEASURE -->
+  <xacro:property name="rq_fingers_x" value="0.220"/>      <!-- the fingers' envelope, fully open: across x, -->
+  <xacro:property name="rq_fingers_y" value="0.045"/>      <!--   their depth (y), TO MEASURE -->
+  <!-- the TCP and the payload, as measured: the cell's tool.yaml (this file keeps the tool's shape) -->
+  <xacro:property name="tool" value="${xacro.load_yaml('$(arg cell)/tool.yaml')}"/>
+
+  <joint name="${prefix}gripper_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}gripper"/>
+    <origin xyz="0 0 ${rq_mount}" rpy="0 0 ${radians(rq_yaw_deg)}"/>
+  </joint>
+  <link name="${prefix}gripper">
+    <visual> <!-- body -->
+      <origin xyz="0 0 ${rq_body_h / 2}"/>
+      <geometry>
+        <cylinder radius="${rq_body_d / 2}" length="${rq_body_h}"/>
+      </geometry>
+      <material name="robotiq_body">
+        <color rgba="0.15 0.15 0.15 1.0"/>
+      </material>
+    </visual>
+    <visual> <!-- fingers, fully open -->
+      <origin xyz="0 0 ${(rq_body_h + rq_tip_z) / 2}"/>
+      <geometry>
+        <box size="${rq_fingers_x} ${rq_fingers_y} ${rq_tip_z - rq_body_h}"/>
+      </geometry>
+      <material name="robotiq_fingers">
+        <color rgba="0.55 0.57 0.6 0.6"/>
+      </material>
+    </visual>
+    <collision> <!-- body -->
+      <origin xyz="0 0 ${rq_body_h / 2}"/>
+      <geometry>
+        <cylinder radius="${rq_body_d / 2 + gripper_margin}" length="${rq_body_h + 2 * gripper_margin}"/>
+      </geometry>
+    </collision>
+    <collision> <!-- fingers, at every opening -->
+      <origin xyz="0 0 ${(rq_body_h + rq_tip_z) / 2}"/>
+      <geometry>
+        <box size="${rq_fingers_x + 2 * gripper_margin} ${rq_fingers_y + 2 * gripper_margin} ${rq_tip_z - rq_body_h + 2 * gripper_margin}"/>
+      </geometry>
+    </collision>
+    <xacro:if value="${tool['payload']['mass'] > 0}">
+      <!-- tool.yaml's payload: its centre from the flange, in this link's frame (rq_mount along z, radians(rq_yaw_deg) about z) -->
+      <xacro:property name="cog" value="${tool['payload']['cog']}"/>
+      <xacro:property name="yaw" value="${radians(rq_yaw_deg)}"/>
+      <inertial>
+        <origin xyz="${cog[0] * cos(yaw) + cog[1] * sin(yaw)} ${cog[1] * cos(yaw) - cog[0] * sin(yaw)} ${cog[2] - rq_mount}" rpy="0 0 0"/>
+        <mass value="${tool['payload']['mass']}"/>
+        <inertia ixx="0.004" ixy="0" ixz="0" iyy="0.004" iyz="0" izz="0.002"/>
+      </inertial>
+    </xacro:if>
+  </link>
+
+  <!-- the TCP: between the fingertips' ends, closed (no rotation, as on the pendant) -->
+  <joint name="${prefix}tcp_joint" type="fixed">
+    <parent link="${prefix}tool0"/>
+    <child link="${prefix}tcp"/>
+    <origin xyz="${tool['tcp']['xyz'][0]} ${tool['tcp']['xyz'][1]} ${tool['tcp']['xyz'][2]}" rpy="${tool['tcp']['rpy'][0]} ${tool['tcp']['rpy'][1]} ${tool['tcp']['rpy'][2]}"/>
+  </joint>
+  <link name="${prefix}tcp"/>
+</robot>

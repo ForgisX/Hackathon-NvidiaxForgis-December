@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>robot_system</name>
+  <version>0.1.0</version>
+  <description>ROS 2 node owning the UR3 (state publishing and motions over RTDE).</description>
+  <maintainer email="corentin.plumet@forgis.com">Corentin Plumet</maintainer>
+  <license>Proprietary</license>
+
+  <!-- ur_rtde comes from the uv environment (maxon-cell/pyproject.toml), not rosdep -->
+  <exec_depend>cell_profile</exec_depend>  <!-- the cell's profile (CELL) -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>diagnostic_msgs</exec_depend>
+  <exec_depend>robot_interfaces</exec_depend>
+  <exec_depend>robot_sdk</exec_depend>  <!-- the UR's backend (robot_sdk/ur/), its modes and geometry -->
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>ur_msgs</exec_depend>  <!-- UR's driver's set_payload: tool.yaml's payload (passthrough) -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

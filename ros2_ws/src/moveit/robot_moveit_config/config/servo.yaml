@@ -1,0 +1,46 @@
+# MoveIt Servo (servo_node, launch/servo.launch.py): a twist in (TwistStamped, m/s and rad/s, any frame of the
+# model: the insert search sends base), a short trajectory out every publish_period (its rolling window of joint
+# positions, max_expected_latency either side of now), to the robot node (/robot/stream_command; the robot node checks
+# each and forwards it to UR's joint_trajectory_controller while /robot/stream is on: robot_system's
+# stream.py). Servo's own checks: the cell's joint limits (joint_limits.yaml, the same as move_group's) with a margin,
+# singularities, collisions with the static world (move_group's planning scene). moveit_servo 2.12 (Jazzy); every
+# parameter: share/moveit_servo/config/servo_parameters.yaml.
+# Commands: /servo_node/delta_twist_cmds, after /servo_node/switch_command_type (1: twist).
+
+publish_period: 0.008         # s: 125 Hz, the CB3's control rate
+max_expected_latency: 0.1     # s, a command to the robot moving
+incoming_command_timeout: 0.1 # s: no twist for this long, Servo stops the arm (smoothly)
+
+move_group_name: arm
+command_in_type: speed_units  # m/s, rad/s (not a joystick's -1..1)
+
+# a trajectory, not Float64MultiArray positions: with those Servo steps from the measured joints, which lag the
+# commands, and the arm moved at half the speed asked (offline, 2026-10-29); with a trajectory it steps from its own
+# last command
+command_out_type: trajectory_msgs/JointTrajectory
+command_out_topic: /robot/stream_command      # to the robot node, never to the controller directly
+publish_joint_positions: true
+publish_joint_velocities: false  # positions only: joint_trajectory_controller refuses a trajectory whose last point
+                                 # has a velocity (Servo's window ends moving; 2026-10-29), and interpolates linearly
+publish_joint_accelerations: false
+use_smoothing: false          # the search's commands are slow and smooth already (a few mm/s)
+
+joint_topic: /robot/joint_states  # the cell's one joint-states source (the robot node)
+
+# move_group owns the planning scene (the static world); Servo follows it
+is_primary_planning_scene_monitor: false
+monitored_planning_scene_topic: /monitored_planning_scene
+check_collisions: true
+collision_check_rate: 10.0
+self_collision_proximity_threshold: 0.01   # m: slows down nearer than this
+scene_collision_proximity_threshold: 0.02
+check_octomap_collisions: false  # the depth camera's map sees the holder and the part held: contact is the point
+
+# Singularities: the Jacobian's condition number (base_link -> tcp, m and rad mixed). The UR3 is small: the cell's
+# tool-down poses read 14-29 from 250 to 300 mm out, up to ~100 stretched out at 400-420 mm (the elbow straightening);
+# truly singular (wrist_2 or the elbow within 0.1 rad of 0) 130-270. Servo's defaults (17 / 30) slowed the arm to ~40%
+# at the cell's pose of 2026-10-29 (condition 23). Slows down from 40, stops at 100.
+lower_singularity_threshold: 40.0
+hard_stop_singularity_threshold: 100.0
+leaving_singularity_threshold_multiplier: 2.0
+joint_limit_margins: [0.05]   # rad (3 deg) inside the cell's limits: Servo stops a joint there

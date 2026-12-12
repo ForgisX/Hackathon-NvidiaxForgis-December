@@ -1,0 +1,65 @@
+name: IaC scan
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      has-terraform: ${{ steps.scan.outputs.has-terraform }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: scan
+        run: |
+          tf=$(find . -name '*.tf' -not -path '*/.terraform/*' | head -1 | grep -q . && echo true || echo false)
+          echo "has-terraform=$tf" >> "$GITHUB_OUTPUT"
+
+  checkov:
+    needs: detect
+    if: needs.detect.outputs.has-terraform == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bridgecrewio/checkov-action@59b9d7edfcad5b87fbe3f473a9a134a721ad03f8 # v12
+        with:
+          directory: .
+          framework: terraform
+          output_format: cli,sarif
+          output_file_path: console,checkov.sarif
+          soft_fail: false
+
+      - name: Retain scan results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkov-sarif
+          path: checkov.sarif
+          if-no-files-found: ignore
+          retention-days: 30
+
+  validate:
+    needs: detect
+    if: needs.detect.outputs.has-terraform == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+      - name: Validate
+        run: |
+          for d in $(find . -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' | sort -u); do
+            echo "== $d"
+            terraform -chdir="$d" init -backend=false -input=false
+            terraform -chdir="$d" validate
+          done

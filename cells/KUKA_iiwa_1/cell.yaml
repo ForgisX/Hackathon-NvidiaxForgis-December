@@ -1,0 +1,17 @@
+# The KUKA LBR iiwa 7 R800 (C-09), driven through BFH's ARobotControl on its cabinet (docs/robot/kuka-iiwa.md) by
+# robot_sdk's iiwa backend. A KUKA cell needs only this file: the arm plans its own motions, no MoveIt, no UR
+# calibration. What each key does and where to find its value: cells/README.md.
+# Tags: FILL IN = this cell's own, typed by you; CHECK = right for the same hardware, change it if this cell's differs.
+#   grep -n "FILL IN\|CHECK" cells/<cell>/cell.yaml
+# jetson:                     # FILL IN once the cell has its Jetson, wired to the cabinet's X66 network (172.31.x)
+#   address: 172.31.1.x
+#   user: corentinplumet
+robot:
+  type: iiwa7                 # the LBR iiwa 7 R800
+  ip: 172.31.1.147            # FILL IN: the cabinet's KLI address (X66)
+  command_port: 30001         # CHECK: ARobotControl's requests (ZeroMQ REP)
+  state_port: 30002           # CHECK: ARobotControl's state stream (ZeroMQ PUB)
+gripper:
+  model: none                 # FILL IN: nothing driven on the flange yet
+cameras: {}                   # FILL IN: the Basler cameras, name: "serial"; none yet
+depth_camera: false           # FILL IN: true if a RealSense D455 is in the cell

@@ -1,0 +1,119 @@
+# Motion profiles: named sets of constraints for MoveIt plans. An application asks
+#   planner.plan_to_pose(target_pose, profile="approach_down")
+# instead of building constraints itself (cell_skills/planning_client.py). Loaded and checked once when the
+# PlanningClient starts (cell_skills/motion_profiles.py): a typo, an unknown joint or a range outside the
+# cell's joint limits (joint_limits.yaml) stops it with a message.
+#
+# Units: angles in degrees (as on the pendant), distances in m, MoveIt's frame "world". Every field is optional;
+# a missing one takes the default shown in "free".
+#
+#   type: ompl | ptp | lin | circ      the planner (default ompl):
+#                                      ompl: searches a path around obstacles (random: a new path each time)
+#                                      ptp:  Pilz, all joints move together (deterministic; also plan_to_joints)
+#                                      lin:  Pilz, the tool in a straight line (deterministic)
+#                                      circ: Pilz, the tool along an arc (deterministic): plan_arc (a third point)
+#                                      ptp / lin / circ don't avoid obstacles (a blocked path fails) and take no
+#                                      goal.joint_ranges_deg, no path section, no planning_time / attempts
+#   goal:                              where the plan must end (only this motion)
+#     position_tolerance: m            tool point within this distance of the target
+#     orientation_tolerance_deg: deg   tool orientation within this angle of the target
+#     joint_ranges_deg: {joint: [min, max]}
+#                                      arm configuration at the goal; at most five joints (with all six MoveIt
+#                                      ignores the tool pose)
+
+#   path:                              respected along the WHOLE motion (costs planning time: measure it)
+#     joint_ranges_deg: {joint: [min, max]}
+#     keep_orientation_deg: [x, y, z]  the tool keeps the TARGET's orientation, within these angles about the
+#                                      target's own axes (z = the tool axis); the start must already be within them
+#     tool_region: {point: tcp, min: [x, y, z], max: [x, y, z]}
+#                                      the tool point stays in this box (m, "world") all along the motion, start and
+#                                      goal included. Only that point: the rest of the tool and the arm are not
+#                                      constrained (use an obstacle for that)
+#   planner:
+#     velocity_scaling: 0..1           x joint_limits.yaml's velocities (ompl, ptp: 180 deg/s) or the tool's speed
+#                                      (lin, circ: 1 m/s, pilz_cartesian_limits.yaml), the UR5e's maxima
+#                                      (default: PlanningClient's, 0.064: 0.2 rad/s, as before the UR5e's limits)
+#     acceleration_scaling: 0..1       (default 0.095: 0.3 rad/s^2)
+#     planning_time: s                 how long OMPL may search before giving up
+#     attempts: n                      OMPL runs per plan (the best one is kept)
+
+profiles:
+
+  free:                                # today's plan_to_pose: the tool pose, nothing else
+    goal:
+      position_tolerance: 0.001
+      orientation_tolerance_deg: 0.57
+    planner:
+      planning_time: 5.0
+      attempts: 1
+
+  from_left:                           # EXAMPLE: arrive with the arm on the left part of the cell
+    goal:
+      joint_ranges_deg:
+        shoulder_pan_joint: [-185, -90]
+
+  approach_down:                       # EXAMPLE: last centimetres onto a part, the tool kept as at the target
+    goal:
+      position_tolerance: 0.0005
+    path:
+      keep_orientation_deg: [5, 5, 180]    # tilt at most 5 deg, free turn about the tool axis
+
+  stay_high:                           # EXAMPLE: transfers, the tool point never below 10 cm above the base plane
+    path:
+      tool_region:
+        point: tcp
+        min: [-1.0, -1.0, 0.10]            # z = 0: the robot's base plane
+        max: [1.0, 1.0, 1.0]               # x / y / top wide enough not to matter (the UR3 reaches about 0.5 m)
+
+  repeatable:                          # EXAMPLE: the same motion every time (Pilz PTP), like UR's movej
+    type: ptp                              # all joints start and stop together, each in a straight line in joint
+                                           # space: the tool's path curves. Also for joint goals:
+                                           # plan_to_joints(taught_joints, "repeatable")
+    goal:                                  # with a pose target: Pilz finds the goal joints once (IK from the arm's
+      position_tolerance: 0.001            #   current pose) and aims at the exact pose; m
+      orientation_tolerance_deg: 0.57      #   deg (= 0.01 rad)
+    planner:
+      velocity_scaling: 0.064              # x joint_limits.yaml's JOINT velocities (pi rad/s): 0.2 rad/s
+      acceleration_scaling: 0.095          # x joint_limits.yaml's joint accelerations (pi rad/s^2): 0.3 rad/s^2
+
+  calibration:                         # the camera calibration's moves (cell_calibration): Pilz PTP as repeatable,
+    type: ptp                              # twice as fast (only the poses matter, a few cm and <= 60 deg apart)
+    goal:
+      position_tolerance: 0.001
+      orientation_tolerance_deg: 0.57
+    planner:
+      velocity_scaling: 0.127              # 0.4 rad/s (23 deg/s) per joint
+      acceleration_scaling: 0.19           # 0.6 rad/s^2
+
+  line:                                # the tool in a straight line (Pilz LIN), like UR's movel
+    type: lin                              # the tool point on the straight line from start to target, its
+                                           # orientation turning smoothly; pose targets only (plan_to_pose).
+                                           # Refused (not cut short) if the line is unreachable or near a singularity
+    goal:
+      position_tolerance: 0.001            # m
+      orientation_tolerance_deg: 0.57      # deg
+    planner:
+      velocity_scaling: 0.05               # x pilz_cartesian_limits.yaml's TOOL speed (1 m/s): 50 mm/s
+      acceleration_scaling: 0.05           # x its tool acceleration (2 m/s^2): 0.1 m/s^2 (on the UR3, 0.2 m/s^2
+                                           # needed 1.53 rad/s^2 at the elbow near the stretched-out arm, over its
+                                           # 1.5 then: Pilz refused the line)
+
+  insert:                              # EXAMPLE: pushing a part into a fixture: straight and precise
+    type: lin
+    goal:
+      position_tolerance: 0.0002           # m: 0.2 mm
+      orientation_tolerance_deg: 0.2
+    planner:
+      velocity_scaling: 0.05               # the cell's speed, as line
+      acceleration_scaling: 0.05
+
+  arc:                                 # the tool along a circular arc (Pilz CIRC), like UR's movec
+    type: circ                             # planner.plan_arc(target, via): from where the tool is to the target,
+                                           # through `via` (or around it: via_is_centre=True); the orientation
+                                           # turns smoothly. Refused if no such arc exists (via on the straight line)
+    goal:
+      position_tolerance: 0.001            # m
+      orientation_tolerance_deg: 0.57      # deg
+    planner:
+      velocity_scaling: 0.05               # x the TOOL speed (1 m/s): 50 mm/s along the arc
+      acceleration_scaling: 0.05           # as line
