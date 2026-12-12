@@ -34,9 +34,9 @@ dev = [
     "colcon-common-extensions>=0.3.0",  # builds ros2_ws with this venv's Python: the nodes get its packages (xarm)
     "empy>=3.3,<4",
     "lark>=1.1,<2",
-    "mypy>=2.4.0",
-    "pytest>=9.1.1",
-    "ruff>=0.16.10",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
 
 [tool.mypy]
