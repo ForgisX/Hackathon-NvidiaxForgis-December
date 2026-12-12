@@ -4,7 +4,7 @@ version = "0.1.0"
 # Same Python and numpy major as ROS 2 Jazzy (Ubuntu 24.04), so rclpy works in this environment.
 requires-python = "==3.12.*"
 dependencies = [
-    "numpy>=1.26,<2",
+    "numpy>=2.5.5,<3",
     "opencv-python>=4.9,<5",
     "pypylon>=26.8",
     "pymodbus>=3.15", # the OnRobot RG2-FT driver (gripper_system rg2ft.py), Modbus TCP
