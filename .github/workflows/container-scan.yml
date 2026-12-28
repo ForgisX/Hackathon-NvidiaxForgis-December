@@ -15,7 +15,7 @@ jobs:
     outputs:
       dockerfiles: ${{ steps.scan.outputs.dockerfiles }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: scan
         run: |
           df=$(find . -name 'Dockerfile' -not -path '*/node_modules/*' | sort | jq -R . | jq -sc .)
@@ -34,7 +34,7 @@ jobs:
       matrix:
         dockerfile: ${{ fromJson(needs.detect.outputs.dockerfiles) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Derive image name
         id: img
@@ -67,7 +67,7 @@ jobs:
       - name: Retain scan results
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-sarif-${{ github.job }}-${{ strategy.job-index }}
           path: trivy-image.sarif
@@ -83,7 +83,7 @@ jobs:
           output: sbom.cdx.json
 
       - name: Publish SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom-${{ github.sha }}-${{ strategy.job-index }}
           path: sbom.cdx.json
